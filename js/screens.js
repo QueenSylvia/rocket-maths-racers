@@ -127,20 +127,62 @@
       `${C.get('decoration', d.rocket.decoration).name} · driven by <b>${C.get('driver', d.rocket.driver).name}</b> · ${C.get('trail', d.rocket.trail).name}`;
     document.querySelectorAll('#garageTabs button').forEach((b) => b.classList.toggle('active', b.dataset.slot === garageSlot));
 
-    const items = C.slots[garageSlot];
+    // Tab labels with how many you own
+    const tabIcons = { colour: '🎨 Colours', decoration: '✨ Decorations', driver: '👩‍🚀 Drivers', trail: '🌈 Trails' };
+    document.querySelectorAll('#garageTabs button').forEach((b) => {
+      const all = C.slots[b.dataset.slot];
+      b.innerHTML = `${tabIcons[b.dataset.slot]} <small>${d.unlocked[b.dataset.slot].length}/${all.length}</small>`;
+    });
+
+    renderGoal();
+
+    // Cheapest first, streak rewards at the end
+    const items = C.slots[garageSlot].slice().sort((a, b) => (a.streak ? 1e6 + a.streak : a.cost) - (b.streak ? 1e6 + b.streak : b.cost));
     $('itemGrid').innerHTML = items.map((item) => {
       const st = itemStatus(garageSlot, item);
+      const tier = C.tierOf(item);
       const equipped = d.rocket[garageSlot] === item.id;
       const previewRocket = Object.assign({}, d.rocket, { [garageSlot]: item.id });
       let badge;
       if (equipped) badge = '<span class="badge badge-on">Equipped</span>';
       else if (st === 'owned') badge = '<span class="badge badge-own">Tap to use</span>';
       else if (st === 'streak') badge = `<span class="badge badge-streak">🔥 ${item.streak}-day streak</span>`;
-      else badge = `<span class="badge ${d.points >= item.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${item.cost}</span>`;
-      return `<button class="item ${st} ${equipped ? 'equipped' : ''}" data-item="${item.id}">` +
+      else badge = `<span class="badge ${d.points >= item.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${item.cost.toLocaleString()}</span>`;
+      return `<button class="item ${st} tier-${tier.id} ${equipped ? 'equipped' : ''}" data-item="${item.id}">` +
+        `<span class="tier-tag tier-${tier.id}">${tier.name}</span>` +
         `<div class="item-preview">${window.RocketArt.render(previewRocket, { flame: false, trail: garageSlot === 'trail' })}</div>` +
         `<span class="item-name">${st !== 'owned' ? '🔒 ' : ''}${item.name}</span>${badge}</button>`;
     }).join('');
+  }
+
+  /** "Next goal" progress bar plus overall collection progress. */
+  function renderGoal() {
+    const d = D();
+    const C = window.Catalog;
+    let owned = 0, total = 0, affordable = 0;
+    let goal = null;
+    for (const slot of Object.keys(C.slots)) {
+      for (const item of C.slots[slot]) {
+        total++;
+        if (d.unlocked[slot].includes(item.id)) { owned++; continue; }
+        if (item.streak) continue;
+        if (item.cost <= d.points) affordable++;
+        else if (!goal || item.cost < goal.item.cost) goal = { slot, item };
+      }
+    }
+    let html = `<div class="collection"><span>🏆 Collection: <b>${owned}</b> / ${total} items</span><span class="bar"><i style="width:${(owned / total) * 100}%"></i></span></div>`;
+    if (affordable) html += `<p class="can-afford">🛍️ You can unlock <b>${affordable}</b> item${affordable === 1 ? '' : 's'} right now!</p>`;
+    if (goal) {
+      const tier = C.tierOf(goal.item);
+      const r = Object.assign({}, d.rocket, { [goal.slot]: goal.item.id });
+      html += `<div class="goal-card tier-${tier.id}"><div class="goal-rocket">${window.RocketArt.render(r, { flame: false, trail: goal.slot === 'trail' })}</div>` +
+        `<div class="goal-info"><span class="goal-label">🎯 Next goal · <span class="tier-tag tier-${tier.id}">${tier.name}</span></span>` +
+        `<b>${goal.item.name}</b><span class="bar"><i style="width:${Math.min(100, (d.points / goal.item.cost) * 100)}%"></i></span>` +
+        `<small>⭐ ${d.points.toLocaleString()} / ${goal.item.cost.toLocaleString()} · ${(goal.item.cost - d.points).toLocaleString()} to go</small></div></div>`;
+    } else if (!affordable) {
+      html += '<p class="can-afford">🌟 WOW! You own every item you can buy!</p>';
+    }
+    $('garageGoal').innerHTML = html;
   }
 
   function garageClick(id) {
@@ -173,7 +215,8 @@
     }
     window.App.modal({
       title: `Unlock ${item.name}?`,
-      html: `<div class="modal-rocket">${window.RocketArt.render(Object.assign({}, d.rocket, { [garageSlot]: id }))}</div><p>This costs <b>⭐ ${item.cost}</b>. You have <b>⭐ ${d.points}</b>.</p>`,
+      // tier shown in the body below
+      html: `<div class="modal-rocket">${window.RocketArt.render(Object.assign({}, d.rocket, { [garageSlot]: id }))}</div><p><span class="tier-tag tier-${window.Catalog.tierOf(item).id}">${window.Catalog.tierOf(item).name}</span></p><p>This costs <b>⭐ ${item.cost}</b>. You have <b>⭐ ${d.points}</b>.</p>`,
       buttons: [
         { label: 'Not now', cls: 'btn-grey' },
         { label: `Unlock for ⭐ ${item.cost}`, cls: 'btn-green', action: () => {
@@ -182,8 +225,10 @@
           d.rocket[garageSlot] = id;
           window.Store.save();
           window.Sound.play('unlock');
-          window.App.confetti(60);
-          window.App.toast(`🎉 Unlocked ${item.name}!`);
+          const tierId = window.Catalog.tierOf(item).id;
+          window.App.confetti(tierId === 'legendary' ? 200 : tierId === 'epic' ? 110 : 60);
+          window.App.toast(tierId === 'legendary' ? `🌟 LEGENDARY! You unlocked ${item.name}! 🌟` :
+            tierId === 'epic' ? `💜 EPIC! You unlocked ${item.name}!` : `🎉 Unlocked ${item.name}!`);
           renderGarage();
           renderMenu();
         } }
