@@ -21,7 +21,7 @@ Then visit http://localhost:8765. It also works on GitHub Pages, Netlify or simi
 
 - **Maths skills**: addition (to 10, single-digit, double-digit with/without carrying, mixed), subtraction (within 10, single-digit, double-digit with/without borrowing, mixed), multiplication (tables, single-digit, mixed), division (basic, remainders, mixed) and mixed practice sets. Every question is randomly generated, with recent repeats avoided.
 - **Difficulty**: Easy, Medium, Hard and **AUTO**. AUTO tracks each skill separately and adjusts gradually from a rolling window of accuracy, speed relative to the expected time, consistency and signs of guessing (very fast answers with patchy accuracy). Levels are shown as Developing → Progressing → Confident → Advanced and are remembered between sessions.
-- **Race modes**: timed (30 s / 1 min / 2 min) or question count (20 / 30), plus a relaxed Maths Practice mode with no opponents.
+- **Race modes**: timed (30 s / 1 min / 2 min) or question count (10 / 20 / 30), plus a relaxed Maths Practice mode with no opponents.
 - **Racing**: correct answers move you forward and faster answers give a bigger boost, but accuracy dominates (a wrong answer gives no progress and resets your combo). There are 4–5 randomised bots whose skill is balanced around the player's own typical pace and accuracy, so races are competitive but winnable.
 - **Number pad and keyboard**: digits, Backspace, Enter, and Delete/Esc to clear. In remainder questions, use `R` or Space for the remainder.
 - **Results**: podium, place, accuracy, times, points breakdown and personal-best comparisons.
