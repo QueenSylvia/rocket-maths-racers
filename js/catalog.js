@@ -64,33 +64,33 @@
 
   const decorations = [
     { id: 'none', name: 'Plain', icon: '◻️', cost: 0 },
-    { id: 'stripes', name: 'Racing Stripes', icon: '🏁', cost: 0 },
-    { id: 'stars', name: 'Stars', icon: '⭐', cost: 200 },
-    { id: 'dots', name: 'Polka Dots', icon: '🔴', cost: 200 },
-    { id: 'flames', name: 'Flames', icon: '🔥', cost: 300 },
-    { id: 'heart', name: 'Heart Sticker', icon: '💖', cost: 300 },
-    { id: 'smiley', name: 'Smiley Sticker', icon: '😊', cost: 300 },
-    { id: 'lightning', name: 'Lightning Bolt', icon: '⚡', cost: 400 },
-    { id: 'planet', name: 'Planet Sticker', icon: '🪐', cost: 400 },
-    { id: 'music', name: 'Music Notes', icon: '🎵', cost: 400 },
-    { id: 'flower', name: 'Flower Power', icon: '🌸', cost: 400 },
-    { id: 'antenna', name: 'Space Antenna', icon: '📡', cost: 750 },
-    { id: 'eyes', name: 'Googly Eyes', icon: '👀', cost: 750 },
-    { id: 'zigzag', name: 'Zigzag', icon: '〰️', cost: 900 },
-    { id: 'checker', name: 'Chequered', icon: '🏎️', cost: 900 },
-    { id: 'catEars', name: 'Cat Ears', icon: '🐱', cost: 1100 },
-    { id: 'bunnyEars', name: 'Bunny Ears', icon: '🐰', cost: 1100 },
-    { id: 'wings', name: 'Super Wings', icon: '🪽', cost: 1300 },
-    { id: 'gem', name: 'Sparkly Gem', icon: '💎', cost: 1700 },
-    { id: 'unicornHorn', name: 'Unicorn Horn', icon: '🦄', cost: 2000 },
-    { id: 'propeller', name: 'Propeller Hat', icon: '🚁', cost: 2500 },
-    { id: 'halo', name: 'Glowing Halo', icon: '😇', cost: 3000 },
-    { id: 'topHat', name: 'Fancy Top Hat', icon: '🎩', cost: 3500 },
-    { id: 'boosters', name: 'Turbo Boosters', icon: '🚀', cost: 5000 },
-    { id: 'dragonWings', name: 'Dragon Wings', icon: '🐉', cost: 8000 },
-    { id: 'aura', name: 'Sparkle Aura', icon: '✨', cost: 12500 },
-    { id: 'medal', name: 'Gold Medal', icon: '🏅', streak: 7 },
-    { id: 'crown', name: 'Royal Crown', icon: '👑', streak: 30 }
+    { id: 'stripes', name: 'Racing Stripes', icon: '🏁', cost: 0, layer: 'pattern' },
+    { id: 'stars', name: 'Stars', icon: '⭐', cost: 200, layer: 'pattern' },
+    { id: 'dots', name: 'Polka Dots', icon: '🔴', cost: 200, layer: 'pattern' },
+    { id: 'flames', name: 'Flames', icon: '🔥', cost: 300, layer: 'pattern' },
+    { id: 'heart', name: 'Heart Sticker', icon: '💖', cost: 300, layer: 'sticker' },
+    { id: 'smiley', name: 'Smiley Sticker', icon: '😊', cost: 300, layer: 'sticker' },
+    { id: 'lightning', name: 'Lightning Bolt', icon: '⚡', cost: 400, layer: 'sticker' },
+    { id: 'planet', name: 'Planet Sticker', icon: '🪐', cost: 400, layer: 'sticker' },
+    { id: 'music', name: 'Music Notes', icon: '🎵', cost: 400, layer: 'sticker' },
+    { id: 'flower', name: 'Flower Power', icon: '🌸', cost: 400, layer: 'sticker' },
+    { id: 'antenna', name: 'Space Antenna', icon: '📡', cost: 750, layer: 'head' },
+    { id: 'eyes', name: 'Googly Eyes', icon: '👀', cost: 750, layer: 'face' },
+    { id: 'zigzag', name: 'Zigzag', icon: '〰️', cost: 900, layer: 'pattern' },
+    { id: 'checker', name: 'Chequered', icon: '🏎️', cost: 900, layer: 'pattern' },
+    { id: 'catEars', name: 'Cat Ears', icon: '🐱', cost: 1100, layer: 'head' },
+    { id: 'bunnyEars', name: 'Bunny Ears', icon: '🐰', cost: 1100, layer: 'head' },
+    { id: 'wings', name: 'Super Wings', icon: '🪽', cost: 1300, layer: 'wings' },
+    { id: 'gem', name: 'Sparkly Gem', icon: '💎', cost: 1700, layer: 'sticker' },
+    { id: 'unicornHorn', name: 'Unicorn Horn', icon: '🦄', cost: 2000, layer: 'nose' },
+    { id: 'propeller', name: 'Propeller Hat', icon: '🚁', cost: 2500, layer: 'head' },
+    { id: 'halo', name: 'Glowing Halo', icon: '😇', cost: 3000, layer: 'head' },
+    { id: 'topHat', name: 'Fancy Top Hat', icon: '🎩', cost: 3500, layer: 'head' },
+    { id: 'boosters', name: 'Turbo Boosters', icon: '🚀', cost: 5000, layer: 'boosters', clash: ['head'] },
+    { id: 'dragonWings', name: 'Dragon Wings', icon: '🐉', cost: 8000, layer: 'wings' },
+    { id: 'aura', name: 'Sparkle Aura', icon: '✨', cost: 12500, layer: 'aura' },
+    { id: 'medal', name: 'Gold Medal', icon: '🏅', streak: 7, layer: 'sticker' },
+    { id: 'crown', name: 'Royal Crown', icon: '👑', streak: 30, layer: 'head' }
   ];
 
   const drivers = [
@@ -180,8 +180,44 @@
 
   function byId(list, id) { return list.find((x) => x.id === id) || list[0]; }
 
+  /**
+   * Decorations can be stacked, one per layer: a body pattern, a sticker, a face, something on
+   * top (hats/ears), wings, boosters, a nose and an aura. Items on the same layer would cover each
+   * other, so equipping one swaps out the other. Boosters sit where hats and ears go, so they
+   * clash with the 'head' layer too.
+   */
+  function decoList(v) {
+    if (Array.isArray(v)) return v.filter((id) => id && id !== 'none');
+    return v && v !== 'none' ? [v] : [];
+  }
+  function decoClash(a, b) {
+    const A = byId(decorations, a), B = byId(decorations, b);
+    if (!A.layer || !B.layer) return false;
+    return A.layer === B.layer || (A.clash || []).includes(B.layer) || (B.clash || []).includes(A.layer);
+  }
+  /** Add a decoration, taking off anything it would cover. 'none' takes everything off. */
+  function addDeco(list, id) {
+    if (id === 'none') return [];
+    return decoList(list).filter((d) => d !== id && !decoClash(d, id)).concat(id);
+  }
+
+  // Themed bundles: items that look great together.
+  const bundles = [
+    { id: 'galaxy', name: 'Galaxy Explorer', icon: '🌌', items: [['colour', 'galaxy'], ['decoration', 'stars'], ['decoration', 'planet'], ['decoration', 'antenna'], ['driver', 'wizard'], ['trail', 'galaxy']] },
+    { id: 'fire', name: 'Fire Blaster', icon: '🔥', items: [['colour', 'lava'], ['decoration', 'flames'], ['decoration', 'lightning'], ['decoration', 'boosters'], ['driver', 'lion'], ['trail', 'fire']] },
+    { id: 'forest', name: 'Enchanted Forest', icon: '🌳', items: [['colour', 'slime'], ['decoration', 'flower'], ['decoration', 'wings'], ['driver', 'fairy'], ['trail', 'sparkle']] },
+    { id: 'sea', name: 'Under the Sea', icon: '🌊', items: [['colour', 'ocean'], ['decoration', 'dots'], ['decoration', 'eyes'], ['driver', 'shark'], ['trail', 'bubbles']] },
+    { id: 'sweet', name: 'Sweet Treats', icon: '🍭', items: [['colour', 'candy'], ['decoration', 'heart'], ['decoration', 'bunnyEars'], ['driver', 'bunny'], ['trail', 'candy']] },
+    { id: 'party', name: 'Party Time', icon: '🎉', items: [['colour', 'neon'], ['decoration', 'music'], ['decoration', 'propeller'], ['driver', 'monkey'], ['trail', 'confetti']] },
+    { id: 'jungle', name: 'Jungle Safari', icon: '🐯', items: [['colour', 'tiger'], ['decoration', 'catEars'], ['decoration', 'smiley'], ['driver', 'tiger'], ['trail', 'flowers']] },
+    { id: 'unicorn', name: 'Unicorn Dream', icon: '🦄', items: [['colour', 'rainbow'], ['decoration', 'unicornHorn'], ['decoration', 'halo'], ['decoration', 'stars'], ['driver', 'unicorn'], ['trail', 'rainbow']] },
+    { id: 'superstar', name: 'Superstar', icon: '🌟', items: [['colour', 'gold'], ['decoration', 'stripes'], ['decoration', 'gem'], ['decoration', 'topHat'], ['driver', 'hero'], ['trail', 'stars']] },
+    { id: 'dragon', name: 'Dragon Rider', icon: '🐉', items: [['colour', 'dragonScale'], ['decoration', 'zigzag'], ['decoration', 'dragonWings'], ['driver', 'dino'], ['trail', 'dragonFire']] }
+  ];
+
   window.Catalog = {
     colours, decorations, drivers, trails, milestones, firstNames, titles, tierOf,
+    bundles, decoList, decoClash, addDeco,
     slots: { colour: colours, decoration: decorations, driver: drivers, trail: trails },
     slotNames: { colour: 'Colour', decoration: 'Decoration', driver: 'Driver', trail: 'Trail' },
     get(slot, id) { return byId(this.slots[slot], id); },
@@ -189,7 +225,7 @@
       const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
       return {
         colour: pick(colours).id,
-        decoration: pick(decorations).id,
+        decoration: [pick(decorations).id],
         driver: pick(drivers).id,
         trail: pick(trails).id
       };

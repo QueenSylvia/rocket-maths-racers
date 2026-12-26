@@ -59,7 +59,7 @@
     const d = D();
     const C = window.Catalog;
     const tier = C.tierOf(g.item);
-    const r = Object.assign({}, d.rocket, { [g.slot]: g.item.id });
+    const r = withItem(d.rocket, g.slot, g.item.id);
     return `<div class="goal-card tier-${tier.id} ${g.ready ? 'ready' : ''}" data-action="goal" data-star="${g.key}" role="button" tabindex="0">` +
       `<div class="goal-rocket">${window.RocketArt.render(r, { flame: false, trail: g.slot === 'trail' })}</div>` +
       `<div class="goal-info"><span class="goal-label"><span class="tier-tag tier-${tier.id}">${tier.name}</span> ${C.slotNames[g.slot]}</span>` +
@@ -181,54 +181,277 @@
 
   // ---------------- GARAGE ----------------
   let garageSlot = 'colour';
+  /**
+   * The rocket shown in the garage. It can include items being tried on (not owned yet).
+   * The saved rocket (data.rocket) only ever holds owned items, so progress is always safe.
+   */
+  let draft = null;
+
+  const clone = (r) => Object.assign({}, r, { decoration: window.Catalog.decoList(r.decoration) });
+  const owns = (slot, id) => D().unlocked[slot].includes(id);
+
+  /** A copy of a rocket wearing one more item (decorations stack, others swap). */
+  function withItem(rocket, slot, id) {
+    const r = clone(rocket);
+    if (slot === 'decoration') r.decoration = window.Catalog.addDeco(r.decoration, id);
+    else r[slot] = id;
+    return r;
+  }
+  function isOn(rocket, slot, id) {
+    if (slot === 'decoration') {
+      const list = window.Catalog.decoList(rocket.decoration);
+      return id === 'none' ? list.length === 0 : list.includes(id);
+    }
+    return rocket[slot] === id;
+  }
+
+  function ensureDraft() { if (!draft) draft = clone(D().rocket); return draft; }
+
+  /** Items in the garage rocket the player doesn't own yet. */
+  function triedItems() {
+    if (!draft) return [];
+    const C = window.Catalog;
+    const out = [];
+    for (const slot of ['colour', 'driver', 'trail']) if (!owns(slot, draft[slot])) out.push({ slot, item: C.get(slot, draft[slot]) });
+    C.decoList(draft.decoration).forEach((id) => { if (!owns('decoration', id)) out.push({ slot: 'decoration', item: C.get('decoration', id) }); });
+    return out;
+  }
+  const buyable = (list) => list.filter((t) => !t.item.streak);
+  const costOf = (list) => buyable(list).reduce((n, t) => n + t.item.cost, 0);
+
+  /** Save the owned part of the garage rocket. Owned decorations covered only by a tried-on item stay saved. */
+  function commit() {
+    const d = D();
+    const C = window.Catalog;
+    const r = d.rocket;
+    for (const slot of ['colour', 'driver', 'trail']) if (owns(slot, draft[slot])) r[slot] = draft[slot];
+    const mine = C.decoList(draft.decoration).filter((id) => owns('decoration', id));
+    const tried = C.decoList(draft.decoration).filter((id) => !owns('decoration', id));
+    let keep = mine.slice();
+    C.decoList(r.decoration).forEach((id) => {
+      if (!keep.includes(id) && tried.some((t) => C.decoClash(t, id)) && !keep.some((k) => C.decoClash(k, id))) keep.push(id);
+    });
+    r.decoration = keep;
+    window.Store.save();
+  }
+
+  function popPreview() {
+    const prev = $('garagePreview');
+    prev.classList.remove('pop'); void prev.offsetWidth; prev.classList.add('pop');
+  }
 
   function itemStatus(slot, item) {
-    const d = D();
-    if (d.unlocked[slot].includes(item.id)) return 'owned';
+    if (owns(slot, item.id)) return 'owned';
     if (item.streak) return 'streak';
     return 'locked';
+  }
+
+  function unlockFx(item) {
+    window.Sound.play('unlock');
+    const tierId = window.Catalog.tierOf(item).id;
+    window.App.confetti(tierId === 'legendary' ? 200 : tierId === 'epic' ? 110 : 60);
+  }
+
+  /** Spend points on one item and wear it. Returns false if it can't be bought. */
+  function buy(slot, id, quiet) {
+    const d = D();
+    const item = window.Catalog.get(slot, id);
+    if (owns(slot, id) || item.streak || d.points < item.cost) return false;
+    d.points -= item.cost;
+    d.unlocked[slot].push(id);
+    d.wishlist = (d.wishlist || []).filter((w) => w !== `${slot}:${id}`);
+    ensureDraft();
+    if (!isOn(draft, slot, id)) draft = withItem(draft, slot, id);
+    commit();
+    if (!quiet) {
+      unlockFx(item);
+      const tierId = window.Catalog.tierOf(item).id;
+      window.App.toast(tierId === 'legendary' ? `🌟 LEGENDARY! You unlocked ${item.name}! 🌟` :
+        tierId === 'epic' ? `💜 EPIC! You unlocked ${item.name}!` : `🎉 Unlocked ${item.name}!`);
+    }
+    return true;
   }
 
   function renderGarage(slot) {
     if (slot) garageSlot = slot;
     const d = D();
-    $('garagePoints').textContent = `⭐ ${d.points}`;
-    $('garagePreview').innerHTML = window.RocketArt.render(d.rocket);
+    ensureDraft();
     const C = window.Catalog;
-    $('garageCaption').innerHTML = `<b>${C.get('colour', d.rocket.colour).name}</b> rocket · ` +
-      `${C.get('decoration', d.rocket.decoration).name} · driven by <b>${C.get('driver', d.rocket.driver).name}</b> · ${C.get('trail', d.rocket.trail).name}`;
+    $('garagePoints').textContent = `⭐ ${d.points.toLocaleString()}`;
+    $('garagePreview').innerHTML = window.RocketArt.render(draft);
+    const decos = C.decoList(draft.decoration).map((id) => C.get('decoration', id).name);
+    const tried = triedItems();
+    $('garageCaption').innerHTML = `<b>${C.get('colour', draft.colour).name}</b> rocket · ` +
+      `${decos.length ? decos.join(' + ') : 'Plain'} · driven by <b>${C.get('driver', draft.driver).name}</b> · ${C.get('trail', draft.trail).name}` +
+      (tried.length ? `<span class="trying-note">👀 Trying on ${tried.length} item${tried.length === 1 ? '' : 's'}` +
+        (costOf(tried) ? ` · ⭐ ${costOf(tried).toLocaleString()} to buy` : '') +
+        ` <button class="btn-small btn-green" data-action="tryon-buy">Buy</button> <button class="btn-small btn-red" data-action="tryon-discard">Discard</button></span>` : '');
     document.querySelectorAll('#garageTabs button').forEach((b) => b.classList.toggle('active', b.dataset.slot === garageSlot));
 
     // Tab labels with how many you own
-    const tabIcons = { colour: '🎨 Colours', decoration: '✨ Decorations', driver: '👩‍🚀 Drivers', trail: '🌈 Trails' };
+    const tabIcons = { bundle: '🎁 Bundles', colour: '🎨 Colours', decoration: '✨ Decorations', driver: '👩‍🚀 Drivers', trail: '🌈 Trails' };
     document.querySelectorAll('#garageTabs button').forEach((b) => {
-      const all = C.slots[b.dataset.slot];
-      b.innerHTML = `${tabIcons[b.dataset.slot]} <small>${d.unlocked[b.dataset.slot].length}/${all.length}</small>`;
+      const s = b.dataset.slot;
+      const n = s === 'bundle' ? C.bundles.filter((bd) => bd.items.every(([sl, id]) => owns(sl, id))).length : d.unlocked[s].length;
+      const all = s === 'bundle' ? C.bundles.length : C.slots[s].length;
+      b.innerHTML = `${tabIcons[s]} <small>${n}/${all}</small>`;
     });
 
     renderGoal();
 
+    if (garageSlot === 'bundle') { renderBundles(); return; }
+
     // Cheapest first, streak rewards at the end
     const items = C.slots[garageSlot].slice().sort((a, b) => (a.streak ? 1e6 + a.streak : a.cost) - (b.streak ? 1e6 + b.streak : b.cost));
-    $('itemGrid').innerHTML = items.map((item) => {
-      const st = itemStatus(garageSlot, item);
-      const tier = C.tierOf(item);
-      const equipped = d.rocket[garageSlot] === item.id;
-      const previewRocket = Object.assign({}, d.rocket, { [garageSlot]: item.id });
-      let badge;
-      if (equipped) badge = '<span class="badge badge-on">Equipped</span>';
-      else if (st === 'owned') badge = '<span class="badge badge-own">Tap to use</span>';
-      else if (st === 'streak') badge = `<span class="badge badge-streak">🔥 ${item.streak}-day streak</span>`;
-      else badge = `<span class="badge ${d.points >= item.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${item.cost.toLocaleString()}</span>`;
-      const key = `${garageSlot}:${item.id}`;
-      const starred = (d.wishlist || []).includes(key);
-      const star = st === 'owned' ? '' :
-        `<span class="star-btn ${starred ? 'on' : ''}" data-action="star" data-star="${key}" role="button" aria-label="${starred ? 'Remove from goals' : 'Make this a goal'}" title="${starred ? 'Remove from goals' : 'Make this a goal'}">${starred ? '★' : '☆'}</span>`;
-      return `<button class="item ${st} tier-${tier.id} ${equipped ? 'equipped' : ''} ${starred ? 'starred' : ''}" data-item="${item.id}">` +
-        `<span class="tier-tag tier-${tier.id}">${tier.name}</span>` + star +
-        `<div class="item-preview">${window.RocketArt.render(previewRocket, { flame: false, trail: garageSlot === 'trail' })}</div>` +
-        `<span class="item-name">${st !== 'owned' ? '🔒 ' : ''}${item.name}</span>${badge}</button>`;
-    }).join('');
+    $('itemGrid').className = 'item-grid';
+    $('itemGrid').innerHTML = (garageSlot === 'decoration' ? '<p class="grid-tip">✨ Mix and match! Wear one of each kind: a pattern, a sticker, a hat, wings and more. Tap one you\'re wearing to take it off.</p>' : '') +
+      items.map((item) => {
+        const st = itemStatus(garageSlot, item);
+        const tier = C.tierOf(item);
+        const wearing = isOn(draft, garageSlot, item.id);
+        const trying = wearing && st !== 'owned';
+        const previewRocket = withItem(draft, garageSlot, item.id);
+        let badge;
+        if (trying) badge = '<span class="badge badge-try">👀 Trying on</span>';
+        else if (wearing) badge = `<span class="badge badge-on">${garageSlot === 'decoration' && item.id !== 'none' ? 'Wearing ✔' : 'Equipped'}</span>`;
+        else if (st === 'owned') badge = `<span class="badge badge-own">${garageSlot === 'decoration' && item.id !== 'none' ? 'Tap to add' : 'Tap to use'}</span>`;
+        else if (st === 'streak') badge = `<span class="badge badge-streak">🔥 ${item.streak}-day streak</span>`;
+        else badge = `<span class="badge ${d.points >= item.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${item.cost.toLocaleString()}</span>`;
+        const key = `${garageSlot}:${item.id}`;
+        const starred = (d.wishlist || []).includes(key);
+        const star = st === 'owned' ? '' :
+          `<span class="star-btn ${starred ? 'on' : ''}" data-action="star" data-star="${key}" role="button" aria-label="${starred ? 'Remove from goals' : 'Make this a goal'}" title="${starred ? 'Remove from goals' : 'Make this a goal'}">${starred ? '★' : '☆'}</span>`;
+        return `<button class="item ${st} tier-${tier.id} ${wearing && !trying ? 'equipped' : ''} ${trying ? 'trying' : ''} ${starred ? 'starred' : ''}" data-item="${item.id}">` +
+          `<span class="tier-tag tier-${tier.id}">${tier.name}</span>` + star +
+          `<div class="item-preview">${window.RocketArt.render(previewRocket, { flame: false, trail: garageSlot === 'trail' })}</div>` +
+          `<span class="item-name">${st !== 'owned' ? '🔒 ' : ''}${item.name}</span>${badge}</button>`;
+      }).join('');
+  }
+
+  /** Put an item on (or take a decoration off) the garage rocket. */
+  function wear(slot, id) {
+    ensureDraft();
+    if (slot === 'decoration' && id !== 'none' && isOn(draft, slot, id)) {
+      draft.decoration = draft.decoration.filter((x) => x !== id);
+    } else {
+      draft = withItem(draft, slot, id);
+    }
+    commit();
+    renderGarage();
+    popPreview();
+  }
+
+  function garageClick(id) {
+    const d = D();
+    const C = window.Catalog;
+    const slot = garageSlot;
+    const item = C.get(slot, id);
+    const st = itemStatus(slot, item);
+    ensureDraft();
+    if (st === 'owned') { window.Sound.play('click'); wear(slot, id); return; }
+
+    const trying = isOn(draft, slot, id);
+    const tier = C.tierOf(item);
+    const short = item.cost - d.points;
+    const tryBtn = trying
+      ? { label: '↩️ Take off', cls: 'btn-grey', action: () => { window.Sound.play('click'); takeOff(slot, id); } }
+      : { label: '👀 Try on', cls: 'btn-blue', action: () => { window.Sound.play('click'); wear(slot, id); window.App.toast(`👀 Trying on ${item.name}`); } };
+    let text, buttons;
+    if (st === 'streak') {
+      text = `<p>This is a special streak reward! Reach a <b>${item.streak}-day streak</b> to unlock it.</p><p>Your longest streak so far: <b>${d.streak.longest}</b> day${d.streak.longest === 1 ? '' : 's'}.</p>`;
+      buttons = [{ label: 'Not now', cls: 'btn-grey' }, tryBtn];
+    } else if (short > 0) {
+      text = `<p>This costs <b>⭐ ${item.cost.toLocaleString()}</b>. You need <b>${short.toLocaleString()}</b> more points. Race to earn more!</p>`;
+      buttons = [{ label: 'Not now', cls: 'btn-grey' }, tryBtn];
+    } else {
+      text = `<p>This costs <b>⭐ ${item.cost.toLocaleString()}</b>. You have <b>⭐ ${d.points.toLocaleString()}</b>.</p>`;
+      buttons = [{ label: 'Not now', cls: 'btn-grey' }, tryBtn,
+        { label: `Unlock for ⭐ ${item.cost.toLocaleString()}`, cls: 'btn-green', action: () => { buy(slot, id); renderGarage(); renderMenu(); } }];
+    }
+    if (short > 0 && st !== 'streak') {
+      window.Sound.play('error');
+      const btn = document.querySelector(`#itemGrid [data-item="${id}"]`);
+      if (btn) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
+    }
+    window.App.modal({
+      title: `${trying ? '👀 ' : ''}${item.name}`,
+      html: `<div class="modal-rocket">${window.RocketArt.render(withItem(draft, slot, id))}</div>` +
+        `<p><span class="tier-tag tier-${tier.id}">${tier.name}</span> ${C.slotNames[slot]}</p>` + text,
+      buttons
+    });
+  }
+
+  function takeOff(slot, id) {
+    const d = D();
+    ensureDraft();
+    if (slot === 'decoration') draft.decoration = draft.decoration.filter((x) => x !== id);
+    else draft[slot] = d.rocket[slot]; // back to the one you own
+    commit();
+    renderGarage();
+    popPreview();
+  }
+
+  function discardTryOn() {
+    draft = clone(D().rocket);
+    renderGarage();
+  }
+
+  /** Buy everything being tried on. Streak rewards can't be bought, so those come off. */
+  function buyTryOn() {
+    const d = D();
+    const tried = triedItems();
+    const cost = costOf(tried);
+    if (d.points < cost) return false;
+    buyable(tried).forEach((t) => {
+      d.points -= t.item.cost;
+      d.unlocked[t.slot].push(t.item.id);
+      d.wishlist = (d.wishlist || []).filter((w) => w !== `${t.slot}:${t.item.id}`);
+    });
+    draft = clone(draft);
+    tried.filter((t) => t.item.streak).forEach((t) => {
+      if (t.slot === 'decoration') draft.decoration = draft.decoration.filter((x) => x !== t.item.id);
+      else draft[t.slot] = d.rocket[t.slot];
+    });
+    commit();
+    const best = buyable(tried).map((t) => t.item).sort((a, b) => b.cost - a.cost)[0];
+    if (best) unlockFx(best);
+    window.App.toast(`🎉 Unlocked ${buyable(tried).length} item${buyable(tried).length === 1 ? '' : 's'}!`);
+    return true;
+  }
+
+  /** The try-on summary: buy everything or discard. `then` runs after either choice. */
+  function tryOnPrompt(then) {
+    const d = D();
+    const C = window.Catalog;
+    const tried = triedItems();
+    if (!tried.length) return false;
+    const cost = costOf(tried);
+    const canBuy = d.points >= cost;
+    const streakOnes = tried.filter((t) => t.item.streak);
+    window.App.modal({
+      title: `👀 You're trying on ${tried.length} item${tried.length === 1 ? '' : 's'}`,
+      html: `<div class="modal-rocket">${window.RocketArt.render(draft)}</div>` +
+        `<ul class="tryon-list">${tried.map((t) => `<li><span class="tier-tag tier-${C.tierOf(t.item).id}">${C.tierOf(t.item).name}</span> <b>${t.item.name}</b> <small>${C.slotNames[t.slot]}</small>` +
+          `<span class="tryon-price">${t.item.streak ? `🔥 ${t.item.streak}-day streak` : '⭐ ' + t.item.cost.toLocaleString()}</span></li>`).join('')}</ul>` +
+        (cost ? `<p>Total: <b>⭐ ${cost.toLocaleString()}</b> · You have <b>⭐ ${d.points.toLocaleString()}</b></p>` : '') +
+        (streakOnes.length ? '<p><small>🔥 Streak rewards can\'t be bought, so they will come off.</small></p>' : '') +
+        (!canBuy ? `<p>You need <b>${(cost - d.points).toLocaleString()}</b> more points to buy them all.</p>` : ''),
+      buttons: [
+        { label: '🗑️ Discard', cls: 'btn-red', action: () => { window.Sound.play('click'); discardTryOn(); if (then) then(); } },
+        cost && canBuy
+          ? { label: `Buy all for ⭐ ${cost.toLocaleString()}`, cls: 'btn-green', action: () => { buyTryOn(); draft = null; renderMenu(); if (then) then(); else renderGarage(); } }
+          : cost ? { label: `Need ⭐ ${(cost - d.points).toLocaleString()} more`, cls: 'btn-grey', disabled: true }
+          : { label: 'Keep looking', cls: 'btn-grey' }
+      ]
+    });
+    return true;
+  }
+
+  /** Called when leaving the garage. Returns true if the player has to choose first. */
+  function leaveGarage(then) {
+    if (tryOnPrompt(() => { draft = null; then(); })) return true;
+    draft = null;
+    return false;
   }
 
   /** "Next goal" progress bar plus overall collection progress. */
@@ -256,7 +479,7 @@
     if (!mine.length) html += '<p class="goal-tip">💡 Tap the <b>☆</b> on any locked item to make it your goal!</p>';
     if (goal && !mine.length) {
       const tier = C.tierOf(goal.item);
-      const r = Object.assign({}, d.rocket, { [goal.slot]: goal.item.id });
+      const r = withItem(d.rocket, goal.slot, goal.item.id);
       html += `<div class="goal-card tier-${tier.id}"><div class="goal-rocket">${window.RocketArt.render(r, { flame: false, trail: goal.slot === 'trail' })}</div>` +
         `<div class="goal-info"><span class="goal-label">🎯 Next goal · <span class="tier-tag tier-${tier.id}">${tier.name}</span></span>` +
         `<b>${goal.item.name}</b><span class="bar"><i style="width:${Math.min(100, (d.points / goal.item.cost) * 100)}%"></i></span>` +
@@ -267,56 +490,107 @@
     $('garageGoal').innerHTML = html;
   }
 
-  function garageClick(id) {
+  // ---------------- BUNDLES ----------------
+  function bundleInfo(b) {
+    const C = window.Catalog;
+    const items = b.items.map(([slot, id]) => ({ slot, item: C.get(slot, id), owned: owns(slot, id) }));
+    const left = items.filter((i) => !i.owned);
+    return { items, left, cost: left.reduce((n, i) => n + i.item.cost, 0), done: left.length === 0 };
+  }
+
+  /** A rocket wearing the whole bundle (its decorations replace the current ones). */
+  function bundleRocket(b, base) {
+    const r = clone(base || ensureDraft());
+    r.decoration = [];
+    b.items.forEach(([slot, id]) => { Object.assign(r, withItem(r, slot, id)); });
+    return r;
+  }
+
+  function renderBundles() {
     const d = D();
-    const item = window.Catalog.get(garageSlot, id);
-    const st = itemStatus(garageSlot, item);
-    if (st === 'owned') {
-      d.rocket[garageSlot] = id;
-      window.Store.save();
-      window.Sound.play('click');
-      renderGarage();
-      const prev = $('garagePreview');
-      prev.classList.remove('pop'); void prev.offsetWidth; prev.classList.add('pop');
-      return;
-    }
-    if (st === 'streak') {
-      window.App.modal({
-        title: `🔥 ${item.name}`,
-        html: `<p>This is a special streak reward! Reach a <b>${item.streak}-day streak</b> to unlock it.</p><p>Your longest streak so far: <b>${d.streak.longest}</b> day${d.streak.longest === 1 ? '' : 's'}.</p>`,
-        buttons: [{ label: 'OK!', cls: 'btn-green' }]
-      });
-      return;
-    }
-    if (d.points < item.cost) {
-      window.Sound.play('error');
-      window.App.toast(`You need ${item.cost - d.points} more ⭐ points. Race to earn more!`);
-      const btn = document.querySelector(`#itemGrid [data-item="${id}"]`);
-      if (btn) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
-      return;
-    }
+    const C = window.Catalog;
+    const list = C.bundles.slice().sort((a, b) => bundleInfo(a).cost - bundleInfo(b).cost);
+    $('itemGrid').className = 'item-grid bundle-grid';
+    $('itemGrid').innerHTML = '<p class="grid-tip">🎁 Bundles are themed sets that look amazing together. Buy one piece at a time, or the whole set!</p>' +
+      list.map((b) => {
+        const info = bundleInfo(b);
+        const total = info.items.reduce((n, i) => n + i.item.cost, 0);
+        const tier = C.tierOf({ cost: total });
+        const price = info.done ? '<span class="badge badge-on">✔ Complete!</span>'
+          : `<span class="badge ${d.points >= info.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${info.cost.toLocaleString()}${info.left.length < info.items.length ? ' left' : ''}</span>`;
+        return `<button class="item bundle tier-${tier.id} ${info.done ? 'equipped' : ''}" data-bundle="${b.id}">` +
+          `<span class="tier-tag tier-${tier.id}">${tier.name}</span>` +
+          `<div class="item-preview">${window.RocketArt.render(bundleRocket(b), { flame: false })}</div>` +
+          `<span class="item-name">${b.icon} ${b.name}</span>` +
+          `<small class="bundle-count">${info.items.length - info.left.length}/${info.items.length} owned</small>${price}</button>`;
+      }).join('');
+  }
+
+  function openBundle(bid) {
+    const d = D();
+    const C = window.Catalog;
+    const b = C.bundles.find((x) => x.id === bid);
+    if (!b) return;
+    ensureDraft();
+    const info = bundleInfo(b);
+    const rows = info.items.map(({ slot, item, owned }) => {
+      const tier = C.tierOf(item);
+      const r = withItem(Object.assign(clone(draft), { decoration: [] }), slot, item.id);
+      const action = owned ? '<span class="badge badge-own">✔ Owned</span>'
+        : d.points >= item.cost
+          ? `<button class="btn-small btn-green" data-action="bundle-buy" data-bundle-id="${b.id}" data-bslot="${slot}" data-bid="${item.id}">⭐ ${item.cost.toLocaleString()}</button>`
+          : `<span class="badge badge-lock">⭐ ${item.cost.toLocaleString()}</span>`;
+      return `<li class="bundle-row ${owned ? 'owned' : ''}"><div class="bundle-mini">${window.RocketArt.render(r, { flame: false, trail: slot === 'trail' })}</div>` +
+        `<div class="bundle-row-info"><b>${item.name}</b><small><span class="tier-tag tier-${tier.id}">${tier.name}</span> ${C.slotNames[slot]}</small></div>${action}</li>`;
+    }).join('');
+    const canAll = !info.done && d.points >= info.cost;
     window.App.modal({
-      title: `Unlock ${item.name}?`,
-      // tier shown in the body below
-      html: `<div class="modal-rocket">${window.RocketArt.render(Object.assign({}, d.rocket, { [garageSlot]: id }))}</div><p><span class="tier-tag tier-${window.Catalog.tierOf(item).id}">${window.Catalog.tierOf(item).name}</span></p><p>This costs <b>⭐ ${item.cost}</b>. You have <b>⭐ ${d.points}</b>.</p>`,
+      title: `${b.icon} ${b.name}`,
+      html: `<div class="modal-rocket">${window.RocketArt.render(bundleRocket(b))}</div>` +
+        `<ul class="bundle-list">${rows}</ul>` +
+        (info.done ? '<p>🎉 You own the whole bundle!</p>'
+          : `<p>Whole bundle: <b>⭐ ${info.cost.toLocaleString()}</b>${info.left.length < info.items.length ? ` for the ${info.left.length} item${info.left.length === 1 ? '' : 's'} you don't have` : ''} · You have <b>⭐ ${d.points.toLocaleString()}</b></p>` +
+            (canAll ? '' : `<p>You need <b>${(info.cost - d.points).toLocaleString()}</b> more points for the whole bundle.</p>`)),
       buttons: [
         { label: 'Not now', cls: 'btn-grey' },
-        { label: `Unlock for ⭐ ${item.cost}`, cls: 'btn-green', action: () => {
-          d.points -= item.cost;
-          d.unlocked[garageSlot].push(id);
-          d.wishlist = (d.wishlist || []).filter((w) => w !== `${garageSlot}:${id}`);
-          d.rocket[garageSlot] = id;
-          window.Store.save();
-          window.Sound.play('unlock');
-          const tierId = window.Catalog.tierOf(item).id;
-          window.App.confetti(tierId === 'legendary' ? 200 : tierId === 'epic' ? 110 : 60);
-          window.App.toast(tierId === 'legendary' ? `🌟 LEGENDARY! You unlocked ${item.name}! 🌟` :
-            tierId === 'epic' ? `💜 EPIC! You unlocked ${item.name}!` : `🎉 Unlocked ${item.name}!`);
-          renderGarage();
-          renderMenu();
-        } }
-      ]
+        { label: info.done ? '🚀 Wear it' : '👀 Try on', cls: 'btn-blue', action: () => {
+          window.Sound.play('click');
+          draft = bundleRocket(b); commit(); renderGarage(); popPreview();
+          if (!info.done) window.App.toast(`👀 Trying on ${b.name}`);
+        } },
+        info.done ? null
+          : canAll ? { label: `Buy all for ⭐ ${info.cost.toLocaleString()}`, cls: 'btn-green', action: () => buyBundle(b.id) }
+          : { label: `Need ⭐ ${(info.cost - d.points).toLocaleString()} more`, cls: 'btn-grey', disabled: true }
+      ].filter(Boolean)
     });
+  }
+
+  function buyBundle(bid) {
+    const d = D();
+    const b = window.Catalog.bundles.find((x) => x.id === bid);
+    const info = bundleInfo(b);
+    if (d.points < info.cost) return;
+    info.left.forEach(({ slot, item }) => {
+      d.points -= item.cost;
+      d.unlocked[slot].push(item.id);
+      d.wishlist = (d.wishlist || []).filter((w) => w !== `${slot}:${item.id}`);
+    });
+    draft = bundleRocket(b);
+    commit();
+    window.App.confetti(200);
+    window.Sound.play('unlock');
+    window.App.toast(`🎁 You unlocked the whole ${b.name} bundle!`);
+    renderGarage();
+    renderMenu();
+    popPreview();
+  }
+
+  /** Buy one piece from inside the bundle popup, then refresh the popup. */
+  function bundleBuy(bid, slot, id) {
+    if (!buy(slot, id)) return;
+    renderGarage();
+    renderMenu();
+    openBundle(bid);
   }
 
   // ---------------- STREAK ----------------
@@ -511,7 +785,8 @@
   }
 
   window.Screens = {
-    renderMenu, renderResults, renderGarage, garageClick, toggleStar, openGoal, goals, renderStreak, moveCalendar, renderStats, renderSettings,
+    renderMenu, renderResults, renderGarage, garageClick, toggleStar, openGoal, goals,
+    openBundle, bundleBuy, leaveGarage, tryOnPrompt, discardTryOn, renderStreak, moveCalendar, renderStats, renderSettings,
     fmtDuration
   };
 })();

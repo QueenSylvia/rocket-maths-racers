@@ -148,6 +148,11 @@
     const paint = bodyPaint(col, id);
     const defs = `<clipPath id="${id}c"><path d="${BODY}"/></clipPath>` + paint.defs;
     const accent = col.accent;
+    // Decorations stack in a fixed order so the right things sit on top of each other.
+    const decos = C.decoList(rocket.decoration);
+    const layerOf = (d) => C.get('decoration', d).layer;
+    const on = (...layers) => decos.filter((d) => layers.includes(layerOf(d)));
+    const each = (list, fn) => list.map((d) => fn(d, accent)).join('');
     const flame = opts.flame === false ? '' :
       `<g class="exhaust"><path d="M14 24 Q-6 34 14 44 Q6 34 14 24 Z" fill="#ff7b00"/><path d="M14 28 Q2 34 14 40 Q9 34 14 28 Z" fill="#ffe14d"/></g>`;
 
@@ -155,7 +160,7 @@
       `<svg class="rocket-svg" viewBox="-8 0 130 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
       `<defs>${defs}</defs>` +
       flame +
-      accessoryBack(rocket.decoration, accent) +
+      each(on('wings', 'head'), accessoryBack) +
       // fins
       `<path d="M30 20 L16 3 Q14 0 19 1 L48 20 Z" fill="${accent}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>` +
       `<path d="M30 48 L16 65 Q14 68 19 67 L48 48 Z" fill="${accent}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>` +
@@ -163,9 +168,9 @@
       // body
       `<path d="${BODY}" fill="${paint.fill}"/>` +
       `<g clip-path="url(#${id}c)">` +
-        bodyDecoration(rocket.decoration === 'eyes' ? 'none' : rocket.decoration, accent) +
+        each(on('pattern'), bodyDecoration) + each(on('sticker'), bodyDecoration) +
         `<path d="M88 14 Q120 34 88 54 Z" fill="${accent}"/>` +
-        (rocket.decoration === 'eyes' ? bodyDecoration('eyes', accent) : '') +
+        each(on('face'), bodyDecoration) +
         `<ellipse cx="55" cy="24" rx="32" ry="4" fill="#fff" opacity=".35"/>` +
       `</g>` +
       `<path d="${BODY}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>` +
@@ -173,7 +178,8 @@
       `<circle cx="66" cy="34" r="11.5" fill="#d6f4ff" stroke="${accent}" stroke-width="3"/>` +
       emoji(driver.emoji, 66, 35, 14) +
       `<path d="M59 29 Q62 25 67 25" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>` +
-      accessoryFront(rocket.decoration) +
+      each(on('boosters'), accessoryFront) + each(on('head'), accessoryFront) +
+      each(on('nose'), accessoryFront) + each(on('aura'), accessoryFront) +
       `</svg>`;
 
     let trail = '';

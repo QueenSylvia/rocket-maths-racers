@@ -32,7 +32,7 @@
       created: Date.now(),
       points: 0,          // spendable balance
       pointsEarned: 0,    // lifetime total
-      rocket: { colour: 'red', decoration: 'none', driver: 'astronaut', trail: 'smoke' },
+      rocket: { colour: 'red', decoration: [], driver: 'astronaut', trail: 'smoke' },  // decoration: list, one per layer
       unlocked: {
         colour: ['red', 'blue', 'lime'],
         decoration: ['none', 'stripes'],
@@ -89,8 +89,15 @@
       C.slots[slot].forEach((item) => {
         if (item.cost === 0 && !d.unlocked[slot].includes(item.id)) d.unlocked[slot].push(item.id);
       });
+      if (slot === 'decoration') continue;
       if (!C.slots[slot].some((i) => i.id === d.rocket[slot])) d.rocket[slot] = def.rocket[slot];
     }
+    // Decorations: older saves stored one id; now a list of owned, non-clashing decorations.
+    let decos = [];
+    C.decoList(d.rocket.decoration).forEach((id) => {
+      if (C.decorations.some((i) => i.id === id) && d.unlocked.decoration.includes(id)) decos = C.addDeco(decos, id);
+    });
+    d.rocket.decoration = decos;
     for (const k of ['points', 'pointsEarned', 'pace', 'accEst']) {
       if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = def[k];
     }

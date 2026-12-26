@@ -12,6 +12,9 @@
 
   // ---------------- Navigation ----------------
   function show(name) {
+    // Leaving the garage while trying things on: buy them all or discard first.
+    if (current === 'garage' && name !== 'garage' && window.Store.account() &&
+        window.Screens.leaveGarage(() => show(name))) return;
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
     current = name;
     window.scrollTo(0, 0);
@@ -38,6 +41,7 @@
       const btn = document.createElement('button');
       btn.className = 'btn-small ' + (b.cls || 'btn-blue');
       btn.textContent = b.label;
+      if (b.disabled) { btn.disabled = true; btn.classList.add('btn-disabled'); }
       btn.addEventListener('click', () => {
         if (b.keepOpen !== true) closeModal();
         if (b.action) b.action();
@@ -351,11 +355,15 @@
     if (t.dataset.mode) { setup.mode = t.dataset.mode; setup.setting = Number(t.dataset.setting); window.Sound.play('click'); renderSetup(); return; }
     if (t.dataset.slot) { window.Sound.play('click'); window.Screens.renderGarage(t.dataset.slot); return; }
     if (t.dataset.item) { window.Screens.garageClick(t.dataset.item); return; }
+    if (t.dataset.bundle) { window.Sound.play('click'); window.Screens.openBundle(t.dataset.bundle); return; }
 
     if (window.Login.handleClick(t)) return;
 
     switch (t.dataset.action) {
       case 'star': window.Screens.toggleStar(t.dataset.star); break;
+      case 'bundle-buy': window.Screens.bundleBuy(t.dataset.bundleId, t.dataset.bslot, t.dataset.bid); break;
+      case 'tryon-buy': window.Screens.tryOnPrompt(); break;
+      case 'tryon-discard': window.Sound.play('click'); window.Screens.discardTryOn(); break;
       case 'goal': window.Screens.openGoal(t.dataset.star); break;
       case 'logout': window.Sound.play('click'); window.Login.logout(); break;
       case 'change-pw': window.Login.changePassword(); break;

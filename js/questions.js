@@ -25,10 +25,6 @@
       const s = ri(6, 10), a = ri(1, s - 2), b = ri(1, s - a - 1), c = s - a - b;
       return q(`${a} + ${b} + ${c} = ?`, s, 'add', { extra: 1 });
     }
-    if (L >= 5 && chance(lerp(0.1, 0.45, T(L)))) {
-      const s = chance(0.6) ? 10 : ri(5, 9), a = ri(1, s - 1);
-      return q(`${a} + ? = ${s}`, s - a, 'add', { missing: true });
-    }
     const maxS = L < 3 ? ri(4, 7) : (L < 5 ? ri(6, 10) : 10);
     const s = L >= 6 && chance(0.6) ? 10 : ri(Math.min(3, maxS), maxS);
     const lo = L >= 4 ? 1 : 0;
@@ -43,7 +39,6 @@
     const bridge = L >= 5 && chance(lerp(0.3, 0.75, T(L)));
     let tries = 0;
     do { a = ri(minN, maxN); b = ri(minN, maxN); tries++; } while (bridge && a + b <= 10 && tries < 30);
-    if (L >= 7 && chance(0.25)) return q(`${a} + ? = ${a + b}`, b, 'add', { missing: true });
     return q(std(a, 'add', b), a + b, 'add', { carry: a + b > 10 && L >= 5 ? 0.3 : 0 });
   }
 
@@ -90,11 +85,6 @@
 
   // ---------- SUBTRACTION ----------
   function sub10(L) {
-    if (L >= 5 && chance(lerp(0.1, 0.4, T(L)))) {
-      const a = ri(4, 10), b = ri(1, a - 1);
-      return chance(0.7) ? q(`${a} − ? = ${a - b}`, b, 'sub', { missing: true })
-                         : q(`? − ${b} = ${a - b}`, a, 'sub', { missing: true });
-    }
     const maxA = L < 3 ? ri(4, 6) : (L < 5 ? ri(6, 10) : 10);
     const a = ri(L < 3 ? 2 : 4, maxA);
     const b = ri(L >= 4 ? 1 : 0, L >= 4 ? a - 1 : a);
@@ -114,7 +104,6 @@
     } else {
       a = ri(5, 9); b = ri(1, a - 1);
     }
-    if (L >= 8 && chance(0.2)) return q(`${a} − ? = ${a - b}`, b, 'sub', { missing: true });
     return q(std(a, 'sub', b), a - b, 'sub', { carry: teen ? 0.4 : 0 });
   }
 
@@ -167,10 +156,6 @@
     const t = pick(tablesFor(L));
     const maxM = L < 2 ? 5 : (L < 4 ? 10 : 12);
     const m = ri(L >= 5 ? 2 : 1, maxM);
-    if (L >= 7 && chance(0.25)) {
-      return chance(0.5) ? q(`? × ${t} = ${m * t}`, m, 'mul', { missing: true })
-                         : q(`${t} × ? = ${m * t}`, m, 'mul', { missing: true });
-    }
     return (L >= 4 && chance(0.5)) ? q(std(m, 'mul', t), m * t, 'mul') : q(std(t, 'mul', m), m * t, 'mul');
   }
 
@@ -195,7 +180,6 @@
   function divBasic(L) {
     const d = pick(tablesFor(L));
     const qn = ri(1, L < 3 ? 5 : (L < 6 ? 10 : 12));
-    if (L >= 8 && chance(0.15)) return q(`? ÷ ${d} = ${qn}`, d * qn, 'div', { missing: true });
     return q(std(d * qn, 'div', d), qn, 'div');
   }
 
@@ -216,12 +200,43 @@
     return chance(0.6) ? divBasic(L) : divRemainder(L);
   }
 
+  // ---------- MISSING NUMBERS (fill in the blank) ----------
+  function missAdd(L) {
+    let a, b;
+    if (L < 3) { const s = ri(3, 10); a = ri(0, s); b = s - a; }
+    else if (L < 6) { const s = ri(8, 20); a = ri(1, s - 1); b = s - a; }
+    else { a = ri(10, L < 8 ? 50 : 80); b = ri(5, L < 8 ? 39 : 69); }
+    return chance(0.7) ? q(`${a} + ? = ${a + b}`, b, 'add', { missing: true, carry: L >= 6 ? 0.5 : 0 })
+                       : q(`? + ${b} = ${a + b}`, a, 'add', { missing: true, carry: L >= 6 ? 0.5 : 0 });
+  }
+
+  function missSub(L) {
+    let a, b;
+    if (L < 3) { a = ri(3, 10); b = ri(1, a - 1); }
+    else if (L < 6) { a = ri(11, 20); b = ri(2, 9); }
+    else { a = ri(30, L < 8 ? 70 : 99); b = ri(6, a - 10); }
+    return chance(0.65) ? q(`${a} − ? = ${a - b}`, b, 'sub', { missing: true, carry: L >= 6 ? 0.5 : 0 })
+                        : q(`? − ${b} = ${a - b}`, a, 'sub', { missing: true, carry: L >= 6 ? 0.5 : 0 });
+  }
+
+  function missMulDiv(L) {
+    const t = pick(tablesFor(L));
+    const m = ri(L >= 5 ? 2 : 1, L < 3 ? 5 : (L < 5 ? 10 : 12));
+    const p = t * m;
+    const r = Math.random();
+    if (L < 4 || r < 0.35) return q(`${t} × ? = ${p}`, m, 'mul', { missing: true });
+    if (r < 0.6) return q(`? × ${t} = ${p}`, m, 'mul', { missing: true });
+    if (r < 0.8) return q(`${p} ÷ ? = ${m}`, t, 'div', { missing: true });
+    return q(`? ÷ ${t} = ${m}`, p, 'div', { missing: true });
+  }
+
   // ---------- Category definitions ----------
   const GEN = {
     add10, add1d, add2d_nc: add2dNoCarry, add2d_c: add2dCarry,
     sub10, sub1d, sub2d_nb: sub2dNoBorrow, sub2d_b: sub2dBorrow,
     mul_tab: mulTables, mul1d, mul_mix_big: mulMixed,
-    div_basic: divBasic, div_rem: divRemainder, div_mix_big: divMixed
+    div_basic: divBasic, div_rem: divRemainder, div_mix_big: divMixed,
+    miss_add: missAdd, miss_sub: missSub, miss_muldiv: missMulDiv
   };
 
   const GROUPS = [
@@ -248,6 +263,12 @@
       { id: 'div_basic', name: 'Basic division', example: '24 ÷ 6' },
       { id: 'div_rem', name: 'Division with remainders', example: '17 ÷ 5 = 3 R 2' },
       { id: 'div_mix', name: 'Mixed division', example: 'All kinds of ÷', pool: ['div_basic', 'div_rem', 'div_mix_big'] }
+    ] },
+    { id: 'missing', name: 'Missing Numbers', icon: '?', colour: '#ff922b', subs: [
+      { id: 'miss_add', name: 'Missing number +', example: '4 + ? = 10' },
+      { id: 'miss_sub', name: 'Missing number −', example: '9 − ? = 5' },
+      { id: 'miss_muldiv', name: 'Missing number × and ÷', example: '? × 6 = 42' },
+      { id: 'miss_mix', name: 'Mixed missing numbers', example: 'All kinds of ?', pool: ['miss_add', 'miss_sub', 'miss_muldiv'] }
     ] },
     { id: 'mixed', name: 'Mixed', icon: '🎲', colour: '#cc5de8', subs: [
       { id: 'mix_all', name: 'Everything mixed!', example: '+ − × ÷',
