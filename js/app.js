@@ -348,6 +348,8 @@
     if (window.Login.handleClick(t)) return;
 
     switch (t.dataset.action) {
+      case 'star': window.Screens.toggleStar(t.dataset.star); break;
+      case 'goal': window.Screens.openGoal(t.dataset.star); break;
       case 'logout': window.Sound.play('click'); window.Login.logout(); break;
       case 'change-pw': window.Login.changePassword(); break;
       case 'export-save': exportSave(); break;

@@ -45,6 +45,7 @@
       ability: {},    // AUTO estimates per sub-skill
       bests: {},      // personal bests per race configuration
       history: [],    // recent races & practice sessions
+      wishlist: [],   // starred garage goals, as "slot:id"
       pace: 1,        // player's typical answer time relative to expected time
       accEst: 0.8,    // running accuracy estimate (used to balance bots)
       settings: { sfxVol: 0.8, musicVol: 0.45, sfxOn: true, musicOn: true, animations: true },
@@ -94,6 +95,12 @@
       if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = def[k];
     }
     if (!Array.isArray(d.history)) d.history = [];
+    // Starred goals: keep only items that still exist and are not unlocked yet
+    if (!Array.isArray(d.wishlist)) d.wishlist = [];
+    d.wishlist = d.wishlist.filter((w, i, arr) => {
+      const [slot, id] = String(w).split(':');
+      return C.slots[slot] && C.slots[slot].some((it) => it.id === id) && !d.unlocked[slot].includes(id) && arr.indexOf(w) === i;
+    });
     if (!Array.isArray(d.streak.days)) d.streak.days = [];
     if (!Array.isArray(d.streak.claimed)) d.streak.claimed = [];
     return d;

@@ -673,6 +673,36 @@ small { font-size: 0.75em; }
 .goal-label { font-size: 14px; color: var(--muted); }
 .goal-info small { color: var(--muted); }
 
+/* Starred goals */
+.star-btn {
+  position: absolute; top: 2px; right: 4px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center;
+  font-size: 24px; line-height: 1; color: rgba(255, 255, 255, 0.75); border-radius: 50%; cursor: pointer;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); transition: transform 0.12s;
+}
+.star-btn:hover { transform: scale(1.2); color: #fff; }
+.star-btn.on { color: var(--yellow); animation: starPop 0.35s ease-out; }
+@keyframes starPop { 50% { transform: scale(1.45) rotate(15deg); } }
+.item.starred { box-shadow: inset 0 0 0 2px rgba(255, 210, 63, 0.7); }
+.goals-title { margin: 0; font-size: 19px; }
+.goals-title small { color: var(--muted); font-weight: 500; }
+.goal-card { position: relative; cursor: pointer; transition: transform 0.12s; }
+.goal-card:hover { transform: translateY(-2px); }
+.goal-card .star-btn { position: static; flex: none; align-self: flex-start; }
+.goal-card.ready, .goal-pill.ready, .results-goal.ready { box-shadow: inset 0 0 0 3px var(--green), 0 0 16px rgba(76, 217, 123, 0.45); }
+.goal-card.ready small, .goal-pill.ready small, .results-goal.ready small { color: #8cf5a8; font-weight: 700; }
+.goal-tip { margin: 0; font-size: 15px; color: var(--muted); }
+.menu-goal { max-width: 640px; margin: -6px auto 18px; }
+.menu-goal[hidden] { display: none; }
+.goal-pill {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 20px; text-align: left;
+  border: 2px solid rgba(255, 210, 63, 0.5); background: rgba(255, 210, 63, 0.12); font-size: 17px;
+}
+.goal-pill-icon { font-size: 28px; }
+.goal-pill-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.goal-pill small { color: var(--muted); }
+.results-goal { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); }
+.results-goal small { color: var(--muted); }
+
 /* ==========================================================================
    STREAK
    ========================================================================== */

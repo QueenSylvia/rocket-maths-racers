@@ -20,6 +20,76 @@
     const s = d.streak.current;
     $('menuStreak').textContent = `🔥 ${s} day streak` + (window.Store.playedToday() ? ' ✔' : '');
     $('menuPoints').textContent = `⭐ ${d.points} points`;
+    const g = goals()[0];
+    $('menuGoal').innerHTML = g ? goalPill(g) : '';
+    $('menuGoal').hidden = !g;
+  }
+
+  // ---------------- GOALS (starred garage items) ----------------
+  const MAX_GOALS = 6;
+
+  /** Progress towards each starred item, in the order they were starred. */
+  function goals() {
+    const d = D();
+    const C = window.Catalog;
+    return (d.wishlist || []).map((w) => {
+      const [slot, id] = w.split(':');
+      const item = C.slots[slot] && C.slots[slot].find((i) => i.id === id);
+      if (!item || d.unlocked[slot].includes(id)) return null;
+      const streak = !!item.streak;
+      const have = streak ? d.streak.longest : d.points;
+      const need = streak ? item.streak : item.cost;
+      return { key: w, slot, item, have: Math.min(have, need), need, ready: !streak && d.points >= item.cost, streak, pct: Math.min(100, (have / need) * 100) };
+    }).filter(Boolean);
+  }
+
+  function goalText(g) {
+    if (g.ready) return '🎉 Ready to unlock!';
+    if (g.streak) return `🔥 ${g.have} / ${g.need}-day streak`;
+    return `⭐ ${g.have.toLocaleString()} / ${g.need.toLocaleString()} · ${(g.need - g.have).toLocaleString()} to go`;
+  }
+
+  function goalPill(g) {
+    return `<button class="goal-pill ${g.ready ? 'ready' : ''}" data-goto="garage">` +
+      `<span class="goal-pill-icon">🎯</span><span class="goal-pill-body"><span>Saving for <b>${g.item.name}</b></span>` +
+      `<span class="bar"><i style="width:${g.pct}%"></i></span><small>${goalText(g)}</small></span></button>`;
+  }
+
+  function goalCard(g) {
+    const d = D();
+    const C = window.Catalog;
+    const tier = C.tierOf(g.item);
+    const r = Object.assign({}, d.rocket, { [g.slot]: g.item.id });
+    return `<div class="goal-card tier-${tier.id} ${g.ready ? 'ready' : ''}" data-action="goal" data-star="${g.key}" role="button" tabindex="0">` +
+      `<div class="goal-rocket">${window.RocketArt.render(r, { flame: false, trail: g.slot === 'trail' })}</div>` +
+      `<div class="goal-info"><span class="goal-label"><span class="tier-tag tier-${tier.id}">${tier.name}</span> ${C.slotNames[g.slot]}</span>` +
+      `<b>${g.item.name}</b><span class="bar"><i style="width:${g.pct}%"></i></span><small>${goalText(g)}</small></div>` +
+      `<span class="star-btn on" data-action="star" data-star="${g.key}" title="Remove goal">★</span></div>`;
+  }
+
+  function toggleStar(key) {
+    const d = D();
+    const list = d.wishlist || (d.wishlist = []);
+    const i = list.indexOf(key);
+    if (i >= 0) {
+      list.splice(i, 1);
+      window.App.toast('☆ Goal removed');
+    } else {
+      if (list.length >= MAX_GOALS) { window.Sound.play('error'); window.App.toast(`You can star up to ${MAX_GOALS} goals. Remove one first!`); return; }
+      list.push(key);
+      const [slot, id] = key.split(':');
+      window.Sound.play('levelUp');
+      window.App.toast(`⭐ ${window.Catalog.get(slot, id).name} is now one of your goals!`);
+    }
+    window.Store.save();
+    renderGarage();
+  }
+
+  /** Tapping a goal card jumps to its tab and opens it (unlock if affordable). */
+  function openGoal(key) {
+    const [slot, id] = key.split(':');
+    renderGarage(slot);
+    garageClick(id);
   }
 
   // ---------------- RESULTS ----------------
@@ -90,7 +160,9 @@
     }
     $('pointsPanel').innerHTML = `<h3 class="panel-title">⭐ Points</h3><ul class="points-list">${rows}</ul>` +
       `<div class="points-total">Total: <b id="pointsCount">0</b></div>` + extra +
-      `<p class="points-balance">You now have <b>${D().points}</b> points to spend in the garage 🛠️</p>`;
+      `<p class="points-balance">You now have <b>${D().points}</b> points to spend in the garage 🛠️</p>` +
+      goals().slice(0, 3).map((g) => `<div class="results-goal ${g.ready ? 'ready' : ''}"><span>🎯 <b>${g.item.name}</b></span>` +
+        `<span class="bar"><i style="width:${g.pct}%"></i></span><small>${g.ready ? '🎉 You can unlock it now in the garage!' : goalText(g)}</small></div>`).join('');
     countUp($('pointsCount'), reward.points);
 
     document.querySelector('[data-action="race-again"]').textContent = practice ? '🔁 Practise Again' : '🔁 Race Again';
@@ -148,8 +220,12 @@
       else if (st === 'owned') badge = '<span class="badge badge-own">Tap to use</span>';
       else if (st === 'streak') badge = `<span class="badge badge-streak">🔥 ${item.streak}-day streak</span>`;
       else badge = `<span class="badge ${d.points >= item.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${item.cost.toLocaleString()}</span>`;
-      return `<button class="item ${st} tier-${tier.id} ${equipped ? 'equipped' : ''}" data-item="${item.id}">` +
-        `<span class="tier-tag tier-${tier.id}">${tier.name}</span>` +
+      const key = `${garageSlot}:${item.id}`;
+      const starred = (d.wishlist || []).includes(key);
+      const star = st === 'owned' ? '' :
+        `<span class="star-btn ${starred ? 'on' : ''}" data-action="star" data-star="${key}" role="button" aria-label="${starred ? 'Remove from goals' : 'Make this a goal'}" title="${starred ? 'Remove from goals' : 'Make this a goal'}">${starred ? '★' : '☆'}</span>`;
+      return `<button class="item ${st} tier-${tier.id} ${equipped ? 'equipped' : ''} ${starred ? 'starred' : ''}" data-item="${item.id}">` +
+        `<span class="tier-tag tier-${tier.id}">${tier.name}</span>` + star +
         `<div class="item-preview">${window.RocketArt.render(previewRocket, { flame: false, trail: garageSlot === 'trail' })}</div>` +
         `<span class="item-name">${st !== 'owned' ? '🔒 ' : ''}${item.name}</span>${badge}</button>`;
     }).join('');
@@ -170,16 +246,22 @@
         else if (!goal || item.cost < goal.item.cost) goal = { slot, item };
       }
     }
-    let html = `<div class="collection"><span>🏆 Collection: <b>${owned}</b> / ${total} items</span><span class="bar"><i style="width:${(owned / total) * 100}%"></i></span></div>`;
+    const mine = goals();
+    let html = '';
+    if (mine.length) {
+      html += `<h4 class="goals-title">⭐ My goals <small>${mine.length}/${MAX_GOALS}</small></h4>` + mine.map(goalCard).join('');
+    }
+    html += `<div class="collection"><span>🏆 Collection: <b>${owned}</b> / ${total} items</span><span class="bar"><i style="width:${(owned / total) * 100}%"></i></span></div>`;
     if (affordable) html += `<p class="can-afford">🛍️ You can unlock <b>${affordable}</b> item${affordable === 1 ? '' : 's'} right now!</p>`;
-    if (goal) {
+    if (!mine.length) html += '<p class="goal-tip">💡 Tap the <b>☆</b> on any locked item to make it your goal!</p>';
+    if (goal && !mine.length) {
       const tier = C.tierOf(goal.item);
       const r = Object.assign({}, d.rocket, { [goal.slot]: goal.item.id });
       html += `<div class="goal-card tier-${tier.id}"><div class="goal-rocket">${window.RocketArt.render(r, { flame: false, trail: goal.slot === 'trail' })}</div>` +
         `<div class="goal-info"><span class="goal-label">🎯 Next goal · <span class="tier-tag tier-${tier.id}">${tier.name}</span></span>` +
         `<b>${goal.item.name}</b><span class="bar"><i style="width:${Math.min(100, (d.points / goal.item.cost) * 100)}%"></i></span>` +
         `<small>⭐ ${d.points.toLocaleString()} / ${goal.item.cost.toLocaleString()} · ${(goal.item.cost - d.points).toLocaleString()} to go</small></div></div>`;
-    } else if (!affordable) {
+    } else if (!goal && !affordable) {
       html += '<p class="can-afford">🌟 WOW! You own every item you can buy!</p>';
     }
     $('garageGoal').innerHTML = html;
@@ -222,6 +304,7 @@
         { label: `Unlock for ⭐ ${item.cost}`, cls: 'btn-green', action: () => {
           d.points -= item.cost;
           d.unlocked[garageSlot].push(id);
+          d.wishlist = (d.wishlist || []).filter((w) => w !== `${garageSlot}:${id}`);
           d.rocket[garageSlot] = id;
           window.Store.save();
           window.Sound.play('unlock');
@@ -428,7 +511,7 @@
   }
 
   window.Screens = {
-    renderMenu, renderResults, renderGarage, garageClick, renderStreak, moveCalendar, renderStats, renderSettings,
+    renderMenu, renderResults, renderGarage, garageClick, toggleStar, openGoal, goals, renderStreak, moveCalendar, renderStats, renderSettings,
     fmtDuration
   };
 })();
