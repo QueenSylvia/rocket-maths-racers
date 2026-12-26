@@ -1,0 +1,412 @@
+/* App glue: navigation, mission setup, rewards, modal/toast/confetti helpers and settings. */
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const D = () => window.Store.data;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  let current = 'menu';
+  let setup = null;       // current mission setup
+  let lastCfg = null;     // last race configuration (for "Race again")
+
+  // ---------------- Navigation ----------------
+  function show(name) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
+    current = name;
+    window.scrollTo(0, 0);
+    if (name !== 'race') window.Sound.setMusicMode('menu');
+    const S = window.Screens;
+    if (name === 'menu') S.renderMenu();
+    if (name === 'garage') S.renderGarage();
+    if (name === 'streak') S.renderStreak();
+    if (name === 'stats') S.renderStats();
+    if (name === 'settings') S.renderSettings();
+  }
+
+  // ---------------- Modal / toast / confetti ----------------
+  let modalOpen = false;
+  function modal({ title, html, buttons }) {
+    $('modalTitle').textContent = title;
+    $('modalBody').innerHTML = html || '';
+    const wrap = $('modalButtons');
+    wrap.innerHTML = '';
+    (buttons || [{ label: 'OK', cls: 'btn-green' }]).forEach((b) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-small ' + (b.cls || 'btn-blue');
+      btn.textContent = b.label;
+      btn.addEventListener('click', () => {
+        if (b.keepOpen !== true) closeModal();
+        if (b.action) b.action();
+      });
+      wrap.appendChild(btn);
+    });
+    $('modal').hidden = false;
+    modalOpen = true;
+    const focusable = $('modalBody').querySelector('input') || wrap.lastElementChild;
+    if (focusable) setTimeout(() => focusable.focus(), 50);
+  }
+  function closeModal() { $('modal').hidden = true; modalOpen = false; }
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = msg;
+    $('toasts').appendChild(t);
+    setTimeout(() => t.classList.add('out'), 2600);
+    setTimeout(() => t.remove(), 3100);
+  }
+
+  function confetti(n) {
+    if (!D().settings.animations) return;
+    const layer = $('confetti');
+    const colours = ['#ff4d4d', '#ffd23f', '#7ed957', '#3fa9ff', '#9b5de5', '#ff70a6', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('i');
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colours[i % colours.length];
+      c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's';
+      c.style.animationDelay = Math.random() * 0.4 + 's';
+      c.style.setProperty('--drift', (Math.random() * 200 - 100) + 'px');
+      c.style.setProperty('--spin', (Math.random() * 1080 - 540) + 'deg');
+      if (Math.random() < 0.3) c.style.borderRadius = '50%';
+      layer.appendChild(c);
+      setTimeout(() => c.remove(), 3800);
+    }
+  }
+
+  // ---------------- Name ----------------
+  function askName(first) {
+    modal({
+      title: first ? '👋 Welcome, space racer!' : '✏️ Change your name',
+      html: `<p>${first ? 'What should we call you on the race track?' : 'Type your new racer name.'}</p>` +
+        `<input type="text" id="modalName" maxlength="16" placeholder="Your name" value="${window.Race.escapeHtml(D().name)}" autocomplete="off">` +
+        (first ? '<p class="small-note">Your progress is saved on this device only — no account needed!</p>' : ''),
+      buttons: [{ label: first ? "Let's go! 🚀" : 'Save', cls: 'btn-green', action: () => saveName($('modalName').value) }]
+    });
+    const inp = $('modalName');
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { saveName(inp.value); closeModal(); }
+    });
+  }
+
+  function saveName(v) {
+    const name = String(v || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Space Cadet';
+    D().name = name;
+    window.Store.save();
+    window.Screens.renderMenu();
+    if (current === 'settings') window.Screens.renderSettings();
+  }
+
+  // ---------------- Mission setup ----------------
+  function openSetup(practice, focusDifficulty) {
+    const last = D().lastSetup;
+    setup = Object.assign({}, last, { practice });
+    $('setupTitle').textContent = practice ? '🧮 Maths Practice' : '🚀 Choose your mission';
+    $('modeStep').style.display = practice ? 'none' : '';
+    $('launchBtn').textContent = practice ? '🧮 Start Practice' : '🚀 Launch!';
+    renderSetup();
+    show('setup');
+    if (focusDifficulty) {
+      setTimeout(() => $('difficultyStep').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+      const d = $('diffGrid');
+      d.classList.remove('glow'); void d.offsetWidth; d.classList.add('glow');
+    }
+  }
+
+  function renderSetup() {
+    const Q = window.Questions;
+    $('catTabs').innerHTML = Q.GROUPS.map((g) =>
+      `<button role="tab" class="cat-tab ${g.id === setup.group ? 'active' : ''}" data-group="${g.id}" style="--c:${g.colour}">` +
+      `<span class="cat-icon">${g.icon}</span><span>${g.name}</span></button>`).join('');
+    const group = Q.GROUPS.find((g) => g.id === setup.group) || Q.GROUPS[0];
+    if (!group.subs.some((s) => s.id === setup.sub)) setup.sub = group.subs[0].id;
+    $('subGrid').innerHTML = group.subs.map((s) => {
+      let lvl = '';
+      if (setup.difficulty === 'auto') {
+        const lab = window.Adaptive.label(window.Adaptive.levelForSub(s.id));
+        lvl = `<span class="sub-level" style="--lc:${lab.colour}">${lab.icon} ${lab.name}</span>`;
+      }
+      return `<button class="sub-card ${s.id === setup.sub ? 'active' : ''}" data-sub="${s.id}" style="--c:${group.colour}">` +
+        `<span class="sub-name">${s.name}</span><span class="sub-example">${s.example}</span>${lvl}</button>`;
+    }).join('');
+    document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b.dataset.diff === setup.difficulty));
+    document.querySelectorAll('.mode-btn').forEach((b) =>
+      b.classList.toggle('active', b.dataset.mode === setup.mode && Number(b.dataset.setting) === Number(setup.setting)));
+    $('autoNote').innerHTML = setup.difficulty === 'auto'
+      ? '✨ AUTO watches how accurately and steadily you answer, and slowly makes questions trickier as you master each skill. It remembers your level for every skill!'
+      : '';
+  }
+
+  function launch() {
+    const d = D();
+    d.lastSetup = { group: setup.group, sub: setup.sub, difficulty: setup.difficulty, mode: setup.mode, setting: setup.setting };
+    window.Store.save();
+    const cfg = setup.practice
+      ? { sub: setup.sub, difficulty: setup.difficulty, mode: 'practice', setting: 0 }
+      : { sub: setup.sub, difficulty: setup.difficulty, mode: setup.mode, setting: Number(setup.setting) };
+    startRace(cfg);
+  }
+
+  function startRace(cfg) {
+    lastCfg = cfg;
+    show('race');
+    window.Race.start(cfg, { onEnd: finishRace });
+  }
+
+  // ---------------- Rewards & saving ----------------
+  function speedFactor(t, e) { return clamp((1.5 * e - t) / (1.1 * e), 0, 1); }
+
+  function processResult(r) {
+    const d = D();
+    const practice = r.cfg.mode === 'practice';
+    const breakdown = [];
+    let points = 0;
+    const add = (label, n) => { if (n > 0) { breakdown.push([label, n]); points += n; } };
+
+    // --- statistics ---
+    const totalTime = r.log.reduce((s, l) => s + l.time, 0);
+    d.totals.questions += r.attempted;
+    d.totals.correct += r.correct;
+    d.totals.time += totalTime;
+    const cs = d.catStats[r.cfg.sub] || (d.catStats[r.cfg.sub] = { attempted: 0, correct: 0, time: 0, sessions: 0 });
+    cs.attempted += r.attempted; cs.correct += r.correct; cs.time += totalTime; cs.sessions += 1;
+
+    // --- points ---
+    const perCorrect = practice ? 5 : 10;
+    add(`${r.correct} correct answer${r.correct === 1 ? '' : 's'}`, r.correct * perCorrect);
+    if (!practice) {
+      const speedPts = r.log.filter((l) => l.correct).reduce((s, l) => s + Math.round(5 * speedFactor(l.time, l.expected)), 0);
+      add('Speed bonus ⚡', speedPts);
+      add(`${window.Race.ordinal(r.position)} place 🏁`, [60, 40, 25, 15, 10, 10][r.position - 1] || 10);
+    }
+    if (r.attempted >= 5 && r.accuracy === 1) add('Perfect accuracy 🎯', 40);
+    else if (r.attempted >= 5 && r.accuracy >= 0.9) add('Super accuracy 🎯', 25);
+    if (r.bestCombo >= 5) add(`${r.bestCombo} in a row 🔥`, Math.min(30, r.bestCombo * 2));
+    if (r.levelUps) add('AUTO level up ⬆️', 15 * r.levelUps);
+
+    // --- personal bests ---
+    const pbs = [];
+    if (!practice && r.attempted > 0) {
+      const key = `${r.cfg.mode}|${r.cfg.setting}|${r.cfg.sub}|${r.cfg.difficulty}`;
+      const prev = d.bests[key];
+      const b = prev ? Object.assign({}, prev) : {};
+      if (r.cfg.mode === 'timed') {
+        const isNew = !prev || r.correct > (prev.correct || 0);
+        pbs.push({ label: 'Most correct', value: r.correct, prev: prev ? prev.correct : null, isNew });
+        if (isNew) b.correct = r.correct;
+      } else {
+        const isNew = !prev || !prev.time || r.duration < prev.time;
+        pbs.push({ label: 'Fastest finish', value: window.Screens.fmtDuration(r.duration), prev: prev && prev.time ? window.Screens.fmtDuration(prev.time) : null, isNew });
+        if (isNew) b.time = r.duration;
+        const cNew = !prev || r.correct > (prev.correct || 0);
+        pbs.push({ label: 'Most correct', value: `${r.correct}/${r.cfg.setting}`, prev: prev ? `${prev.correct}/${r.cfg.setting}` : null, isNew: cNew });
+        if (cNew) b.correct = r.correct;
+      }
+      const aNew = !prev || r.accuracy > (prev.accuracy || 0);
+      pbs.push({ label: 'Best accuracy', value: Math.round(r.accuracy * 100) + '%', prev: prev ? Math.round((prev.accuracy || 0) * 100) + '%' : null, isNew: aNew });
+      if (aNew) b.accuracy = r.accuracy;
+      const pNew = !prev || r.position < (prev.position || 99);
+      pbs.push({ label: 'Best place', value: window.Race.ordinal(r.position), prev: prev && prev.position ? window.Race.ordinal(prev.position) : null, isNew: pNew });
+      if (pNew) b.position = r.position;
+      b.at = Date.now();
+      d.bests[key] = b;
+      if (prev && pbs.some((p) => p.isNew)) add('Personal best 🌟', 20);
+    }
+
+    // --- race totals ---
+    if (practice) {
+      d.totals.practice += 1;
+    } else {
+      d.totals.races += 1;
+      if (r.position === 1) d.totals.wins += 1;
+      d.totals.bestPosition = d.totals.bestPosition ? Math.min(d.totals.bestPosition, r.position) : r.position;
+    }
+
+    // --- streak (a completed race with at least 3 questions answered) ---
+    let streak = null;
+    const newUnlocks = [];
+    if (!practice && r.attempted >= 3) {
+      streak = window.Store.recordStreakDay();
+      for (const days of streak.newMilestones) {
+        const m = window.Catalog.milestones.find((x) => x.days === days);
+        add(`${m.title} reward 🔥`, m.bonus);
+        for (const [slot, id] of m.rewards) {
+          if (!d.unlocked[slot].includes(id)) {
+            d.unlocked[slot].push(id);
+            newUnlocks.push(window.Catalog.get(slot, id).name);
+          }
+        }
+      }
+    } else if (!practice) {
+      streak = { increased: false, current: d.streak.current, newMilestones: [] };
+    }
+
+    d.points += points;
+    d.pointsEarned += points;
+
+    d.history.push({
+      at: Date.now(), day: window.Store.todayStr(), sub: r.cfg.sub, difficulty: r.cfg.difficulty,
+      mode: r.cfg.mode, setting: r.cfg.setting, attempted: r.attempted, correct: r.correct,
+      acc: r.accuracy, avgTime: r.avgTime, duration: r.duration, position: practice ? null : r.position, points
+    });
+    if (d.history.length > 100) d.history.splice(0, d.history.length - 100);
+    window.Store.save();
+
+    return { points, breakdown, pbs, streak, newUnlocks };
+  }
+
+  function finishRace(r) {
+    const reward = processResult(r);
+    window.Screens.renderResults(r, reward);
+    show('results');
+    if (r.cfg.mode !== 'practice') {
+      if (r.position === 1) { window.Sound.play('win'); confetti(120); }
+      else if (r.position <= 3) { window.Sound.play('finish'); confetti(50); }
+      else window.Sound.play('finish');
+    }
+    if (reward.newUnlocks.length) {
+      setTimeout(() => {
+        window.Sound.play('unlock');
+        confetti(100);
+        modal({
+          title: '🎁 Streak reward unlocked!',
+          html: `<div class="reward-burst">🔥</div><p>Amazing! Your daily streak unlocked:</p><ul class="unlock-list">${reward.newUnlocks.map((n) => `<li>✨ ${n}</li>`).join('')}</ul><p>Find them in the Rocket Garage!</p>`,
+          buttons: [{ label: 'Go to Garage 🛠️', cls: 'btn-blue', action: () => show('garage') }, { label: 'Awesome!', cls: 'btn-green' }]
+        });
+      }, 1400);
+    }
+  }
+
+  // ---------------- Settings ----------------
+  function applySettings() {
+    const st = D().settings;
+    window.Sound.configure(st);
+    document.body.classList.toggle('no-anim', !st.animations);
+    window.Starfield.setEnabled(st.animations);
+  }
+
+  function bindSettings() {
+    const st = () => D().settings;
+    const save = () => { window.Store.save(); applySettings(); };
+    $('sfxOn').addEventListener('change', (e) => { st().sfxOn = e.target.checked; save(); window.Sound.play('click'); });
+    $('musicOn').addEventListener('change', (e) => {
+      st().musicOn = e.target.checked; save();
+      if (e.target.checked) window.Sound.startMusic();
+    });
+    $('sfxVol').addEventListener('input', (e) => { st().sfxVol = e.target.value / 100; save(); });
+    $('sfxVol').addEventListener('change', () => window.Sound.play('correct'));
+    $('musicVol').addEventListener('input', (e) => { st().musicVol = e.target.value / 100; save(); });
+    $('animOn').addEventListener('change', (e) => { st().animations = e.target.checked; save(); });
+    $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { saveName(e.target.value); toast('✔ Name saved!'); } });
+  }
+
+  function confirmReset() {
+    modal({
+      title: '⚠️ Reset all progress?',
+      html: '<p>This will delete your points, unlocked rocket parts, streaks, stats, personal bests and AUTO levels <b>on this device</b>.</p><p>This cannot be undone.</p>',
+      buttons: [
+        { label: 'Keep my progress', cls: 'btn-green' },
+        { label: 'Yes, reset', cls: 'btn-red', action: () => setTimeout(() => modal({
+          title: 'Are you really sure?',
+          html: '<p>Everything will start again from zero. 🚀</p>',
+          buttons: [
+            { label: 'No, go back', cls: 'btn-green' },
+            { label: 'Reset everything', cls: 'btn-red', action: () => {
+              window.Store.reset();
+              applySettings();
+              toast('Progress reset. Fresh start!');
+              show('menu');
+              askName(true);
+            } }
+          ]
+        }), 50) }
+      ]
+    });
+  }
+
+  // ---------------- Events ----------------
+  function onClick(e) {
+    const t = e.target.closest('button, [data-goto], [data-action]');
+    if (!t) return;
+
+    if (t.dataset.goto) {
+      window.Sound.play('click');
+      show(t.dataset.goto);
+      return;
+    }
+    if (t.dataset.key) { window.Race.press(t.dataset.key); return; }
+    if (t.dataset.group) { setup.group = t.dataset.group; setup.sub = null; window.Sound.play('click'); renderSetup(); return; }
+    if (t.dataset.sub) { setup.sub = t.dataset.sub; window.Sound.play('click'); renderSetup(); return; }
+    if (t.dataset.diff) { setup.difficulty = t.dataset.diff; window.Sound.play('click'); renderSetup(); return; }
+    if (t.dataset.mode) { setup.mode = t.dataset.mode; setup.setting = Number(t.dataset.setting); window.Sound.play('click'); renderSetup(); return; }
+    if (t.dataset.slot) { window.Sound.play('click'); window.Screens.renderGarage(t.dataset.slot); return; }
+    if (t.dataset.item) { window.Screens.garageClick(t.dataset.item); return; }
+
+    switch (t.dataset.action) {
+      case 'play': window.Sound.play('click'); openSetup(false); break;
+      case 'practice': window.Sound.play('click'); openSetup(true); break;
+      case 'launch': window.Sound.play('click'); launch(); break;
+      case 'edit-name': window.Sound.play('click'); askName(false); break;
+      case 'save-name': saveName($('nameInput').value); toast('✔ Name saved!'); break;
+      case 'quit-race':
+        modal({
+          title: window.Race.isPractice() ? 'Leave practice?' : 'Leave the race?',
+          html: '<p>Your answers so far won\'t count towards this race\'s results.</p>',
+          buttons: [
+            { label: 'Keep racing', cls: 'btn-green' },
+            { label: 'Leave', cls: 'btn-red', action: () => { window.Race.abort(); show('menu'); } }
+          ]
+        });
+        break;
+      case 'end-practice': window.Race.end(); break;
+      case 'race-again': if (lastCfg) startRace(lastCfg); break;
+      case 'change-difficulty': openSetup(lastCfg && lastCfg.mode === 'practice', true); break;
+      case 'cal-prev': window.Screens.moveCalendar(-1); break;
+      case 'cal-next': window.Screens.moveCalendar(1); break;
+      case 'reset-progress': confirmReset(); break;
+      default: break;
+    }
+  }
+
+  function onKey(e) {
+    if (modalOpen) {
+      if (e.key === 'Escape') closeModal();
+      return;
+    }
+    if (current === 'race' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (window.Race.handleKey(e)) e.preventDefault();
+    }
+  }
+
+  // Audio can only start after the first tap/click.
+  function firstGesture() {
+    if (window.Sound.unlock()) {
+      applySettings();
+      window.Sound.startMusic(current === 'race' ? 'race' : 'menu');
+    }
+    window.removeEventListener('pointerdown', firstGesture);
+    window.removeEventListener('keydown', firstGesture);
+  }
+
+  function init() {
+    window.Store.load();
+    applySettings();
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', firstGesture);
+    window.addEventListener('keydown', firstGesture);
+    $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+    bindSettings();
+    // Keep keyboard focus off the number pad so Enter/Space never double-trigger a key.
+    document.querySelectorAll('#numpad button').forEach((b) => {
+      b.tabIndex = -1;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+    });
+    show('menu');
+    if (!D().name) askName(true);
+  }
+
+  window.App = { show, modal, closeModal, toast, confetti };
+  document.addEventListener('DOMContentLoaded', init);
+})();

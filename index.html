@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rocket Maths Racers</title>
+  <meta name="description" content="A rocket racing maths game for primary school students. Answer questions to power your rocket!">
+  <meta name="theme-color" content="#140b3a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="bg-planets" aria-hidden="true">
+    <div class="bg-planet p1"></div>
+    <div class="bg-planet p2"></div>
+    <div class="bg-planet p3"><div class="ring"></div></div>
+  </div>
+
+  <main id="app">
+
+    <!-- ============ MAIN MENU ============ -->
+    <section class="screen active" id="screen-menu">
+      <header class="menu-header">
+        <h1 class="logo"><span class="logo-top">Rocket</span><span class="logo-bottom">Maths Racers</span></h1>
+      </header>
+
+      <div class="player-card">
+        <div class="player-rocket float" id="menuRocket"></div>
+        <div class="player-info">
+          <button class="player-name" id="menuName" data-action="edit-name" title="Change name">Space Cadet ✏️</button>
+          <div class="chips">
+            <span class="chip chip-streak" id="menuStreak">🔥 0 day streak</span>
+            <span class="chip chip-points" id="menuPoints">⭐ 0 points</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-play" data-action="play">
+        <span class="btn-play-icon">🚀</span> PLAY
+      </button>
+
+      <nav class="menu-grid">
+        <button class="menu-tile tile-practice" data-action="practice"><span class="tile-icon">🧮</span><span class="tile-label">Maths Practice</span></button>
+        <button class="menu-tile tile-garage" data-goto="garage"><span class="tile-icon">🛠️</span><span class="tile-label">Rocket Garage</span></button>
+        <button class="menu-tile tile-streak" data-goto="streak"><span class="tile-icon">🔥</span><span class="tile-label">Daily Streak</span></button>
+        <button class="menu-tile tile-stats" data-goto="stats"><span class="tile-icon">📊</span><span class="tile-label">My Stats</span></button>
+        <button class="menu-tile tile-settings" data-goto="settings"><span class="tile-icon">⚙️</span><span class="tile-label">Settings</span></button>
+      </nav>
+    </section>
+
+    <!-- ============ SETUP (category / difficulty / mode) ============ -->
+    <section class="screen" id="screen-setup">
+      <div class="screen-top">
+        <button class="btn-back" data-goto="menu">← Menu</button>
+        <h2 class="screen-title" id="setupTitle">Choose your mission</h2>
+      </div>
+
+      <div class="setup-step">
+        <h3 class="step-title"><span class="step-num">1</span> Pick a maths skill</h3>
+        <div class="cat-tabs" id="catTabs" role="tablist"></div>
+        <div class="sub-grid" id="subGrid"></div>
+      </div>
+
+      <div class="setup-step" id="difficultyStep">
+        <h3 class="step-title"><span class="step-num">2</span> Choose difficulty</h3>
+        <div class="diff-grid" id="diffGrid">
+          <button class="diff-btn diff-easy" data-diff="easy"><span class="diff-name">Easy</span><span class="diff-desc">Build strong foundations</span></button>
+          <button class="diff-btn diff-medium" data-diff="medium"><span class="diff-name">Medium</span><span class="diff-desc">A bit more brain power</span></button>
+          <button class="diff-btn diff-hard" data-diff="hard"><span class="diff-name">Hard</span><span class="diff-desc">Bigger numbers, big challenge</span></button>
+          <button class="diff-btn diff-auto" data-diff="auto"><span class="diff-name">AUTO ✨</span><span class="diff-desc">Learns as you play!</span></button>
+        </div>
+        <p class="auto-note" id="autoNote"></p>
+      </div>
+
+      <div class="setup-step" id="modeStep">
+        <h3 class="step-title"><span class="step-num">3</span> Choose a race type</h3>
+        <div class="mode-grid">
+          <div class="mode-group">
+            <div class="mode-head">⏱️ Timed race <small>Answer as many as you can!</small></div>
+            <div class="mode-options">
+              <button class="mode-btn" data-mode="timed" data-setting="30">30 sec</button>
+              <button class="mode-btn" data-mode="timed" data-setting="60">1 min</button>
+              <button class="mode-btn" data-mode="timed" data-setting="120">2 min</button>
+            </div>
+          </div>
+          <div class="mode-group">
+            <div class="mode-head">🎯 Question race <small>How fast can you finish?</small></div>
+            <div class="mode-options">
+              <button class="mode-btn" data-mode="count" data-setting="20">20 questions</button>
+              <button class="mode-btn" data-mode="count" data-setting="30">30 questions</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-big btn-launch" id="launchBtn" data-action="launch">🚀 Launch!</button>
+    </section>
+
+    <!-- ============ RACE ============ -->
+    <section class="screen" id="screen-race">
+      <div class="race-hud">
+        <button class="btn-quit" data-action="quit-race" aria-label="Quit race">✕</button>
+        <div class="hud-item hud-timer"><span class="hud-label" id="timerLabel">Time</span><span class="hud-value" id="timerValue">1:00</span></div>
+        <div class="hud-item"><span class="hud-label">Questions</span><span class="hud-value" id="qCountValue">0</span></div>
+        <div class="hud-item"><span class="hud-label">Correct</span><span class="hud-value" id="correctValue">0</span></div>
+        <div class="hud-item hud-place"><span class="hud-label">Place</span><span class="hud-value" id="placeValue">–</span></div>
+        <button class="btn-finish-practice" data-action="end-practice">Finish ✔</button>
+      </div>
+
+      <div class="track" id="track">
+        <div class="scenery" aria-hidden="true">
+          <div class="sc-planet sc1"></div>
+          <div class="sc-planet sc2"></div>
+          <div class="sc-planet sc3"></div>
+          <div class="sc-asteroid a1"></div>
+          <div class="sc-asteroid a2"></div>
+          <div class="sc-asteroid a3"></div>
+        </div>
+        <div class="start-line"><span>START</span></div>
+        <div class="finish-line"><span>FINISH</span></div>
+        <div class="lanes" id="lanes"></div>
+        <div class="race-banner" id="raceBanner"></div>
+      </div>
+
+      <div class="qpanel">
+        <div class="qcard" id="qcard">
+          <div class="level-chip" id="levelChip"></div>
+          <div class="qtext" id="qtext">Get ready!</div>
+          <div class="answer-box" id="answerBox" aria-live="polite"></div>
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+        </div>
+        <div class="numpad" id="numpad">
+          <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+          <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+          <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+          <button data-key="clear" class="key-clear">Clear</button><button data-key="0">0</button><button data-key="back" class="key-back" aria-label="Backspace">⌫</button>
+          <button data-key="R" class="key-r">R</button>
+          <button data-key="enter" class="key-enter">Enter<br>✔</button>
+        </div>
+      </div>
+
+      <div class="countdown" id="countdown" aria-live="assertive"></div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section class="screen" id="screen-results">
+      <div class="results-wrap">
+        <h2 class="results-title" id="resultsTitle">1st place!</h2>
+        <p class="results-sub" id="resultsSub"></p>
+        <div class="podium" id="podium"></div>
+        <div class="results-grid" id="resultsGrid"></div>
+        <div class="results-extra">
+          <div class="panel" id="pbPanel"></div>
+          <div class="panel" id="pointsPanel"></div>
+        </div>
+        <div class="results-buttons">
+          <button class="btn-big btn-green" data-action="race-again">🔁 Race Again</button>
+          <button class="btn-big btn-blue" data-action="change-difficulty">🎚️ Change Difficulty</button>
+          <button class="btn-big btn-purple" data-goto="menu">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GARAGE ============ -->
+    <section class="screen" id="screen-garage">
+      <div class="screen-top">
+        <button class="btn-back" data-goto="menu">← Menu</button>
+        <h2 class="screen-title">Rocket Garage</h2>
+        <span class="chip chip-points" id="garagePoints">⭐ 0</span>
+      </div>
+      <div class="garage-layout">
+        <div class="garage-preview panel">
+          <div class="preview-stage"><div class="preview-rocket float" id="garagePreview"></div></div>
+          <p class="preview-caption" id="garageCaption"></p>
+        </div>
+        <div class="garage-shop panel">
+          <div class="garage-tabs" id="garageTabs">
+            <button data-slot="colour" class="active">🎨 Colours</button>
+            <button data-slot="decoration">✨ Decorations</button>
+            <button data-slot="driver">👩‍🚀 Drivers</button>
+            <button data-slot="trail">🌈 Trails</button>
+          </div>
+          <div class="item-grid" id="itemGrid"></div>
+          <p class="garage-tip">Earn ⭐ points by racing and practising to unlock more! Some items are special 🔥 streak rewards.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STREAK ============ -->
+    <section class="screen" id="screen-streak">
+      <div class="screen-top">
+        <button class="btn-back" data-goto="menu">← Menu</button>
+        <h2 class="screen-title">Daily Streak</h2>
+      </div>
+      <div class="streak-layout">
+        <div class="panel streak-hero">
+          <div class="streak-flame" id="streakFlame">🔥</div>
+          <div class="streak-number" id="streakNumber">0</div>
+          <div class="streak-label">day streak</div>
+          <p class="streak-msg" id="streakMsg"></p>
+          <div class="streak-best">🏆 Longest streak: <strong id="streakLongest">0</strong> days</div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Streak rewards</h3>
+          <div class="milestones" id="milestones"></div>
+        </div>
+        <div class="panel calendar-panel">
+          <div class="cal-head">
+            <button class="cal-nav" data-action="cal-prev" aria-label="Previous month">◀</button>
+            <h3 class="panel-title" id="calTitle">Month</h3>
+            <button class="cal-nav" data-action="cal-next" aria-label="Next month">▶</button>
+          </div>
+          <div class="calendar" id="calendar"></div>
+          <p class="hint">Finish at least one race each day to keep your streak going!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STATS ============ -->
+    <section class="screen" id="screen-stats">
+      <div class="screen-top">
+        <button class="btn-back" data-goto="menu">← Menu</button>
+        <h2 class="screen-title">My Stats</h2>
+      </div>
+      <p class="stats-encourage" id="statsEncourage"></p>
+      <div class="stat-tiles" id="statTiles"></div>
+      <div class="stats-layout">
+        <div class="panel"><h3 class="panel-title">🎯 Accuracy over time</h3><div class="chart" id="chartAccuracy"></div></div>
+        <div class="panel"><h3 class="panel-title">⚡ Answer speed over time</h3><div class="chart" id="chartSpeed"></div></div>
+        <div class="panel"><h3 class="panel-title">📚 Most practised skills</h3><div class="chart" id="chartCats"></div></div>
+        <div class="panel"><h3 class="panel-title">🧠 My skill levels <small>(AUTO)</small></h3><div id="skillLevels" class="skill-levels"></div></div>
+        <div class="panel panel-wide"><h3 class="panel-title">🏅 Personal bests</h3><div id="pbTable"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" id="screen-settings">
+      <div class="screen-top">
+        <button class="btn-back" data-goto="menu">← Menu</button>
+        <h2 class="screen-title">Settings</h2>
+      </div>
+      <div class="settings-layout">
+        <div class="panel">
+          <h3 class="panel-title">🔊 Sound</h3>
+          <div class="setting-row">
+            <label for="sfxOn">Sound effects</label>
+            <input type="checkbox" class="toggle" id="sfxOn">
+          </div>
+          <div class="setting-row">
+            <label for="sfxVol">Effects volume</label>
+            <input type="range" id="sfxVol" min="0" max="100" step="5">
+          </div>
+          <div class="setting-row">
+            <label for="musicOn">Background music</label>
+            <input type="checkbox" class="toggle" id="musicOn">
+          </div>
+          <div class="setting-row">
+            <label for="musicVol">Music volume</label>
+            <input type="range" id="musicVol" min="0" max="100" step="5">
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">✨ Display</h3>
+          <div class="setting-row">
+            <label for="animOn">Animations</label>
+            <input type="checkbox" class="toggle" id="animOn">
+          </div>
+          <h3 class="panel-title">🧑‍🚀 Player name</h3>
+          <div class="name-row">
+            <input type="text" id="nameInput" maxlength="16" placeholder="Your name" autocomplete="off">
+            <button class="btn-small btn-green" data-action="save-name">Save</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">💾 Saved progress</h3>
+          <div id="savedSummary" class="saved-summary"></div>
+          <p class="device-note">📱 Your progress is saved in <strong>this browser on this device</strong>. It won't move to another computer, tablet or browser automatically, and clearing your browser data will remove it.</p>
+          <button class="btn-small btn-red" data-action="reset-progress">Reset all progress</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <div class="modal-buttons" id="modalButtons"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+  <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/rocket.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/adaptive.js"></script>
+  <script src="js/starfield.js"></script>
+  <script src="js/race.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
