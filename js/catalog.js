@@ -16,6 +16,18 @@
     { id: 'orange', name: 'Orange Blast', body: '#ff8c42', accent: '#3d348b', cost: 300 },
     { id: 'pink', name: 'Bubblegum', body: '#ff70a6', accent: '#ffe66d', cost: 400 },
     { id: 'teal', name: 'Teal Wave', body: '#00c2a8', accent: '#ffef5e', cost: 400 },
+    // Plain basic colours — one colour all over
+    { id: 'plainRed', name: 'Plain Red', body: '#f03e3e', accent: '#c92a2a', cost: 150 },
+    { id: 'plainOrange', name: 'Plain Orange', body: '#fd7e14', accent: '#d9480f', cost: 150 },
+    { id: 'plainYellow', name: 'Plain Yellow', body: '#fcc419', accent: '#e8a200', cost: 150 },
+    { id: 'plainGreen', name: 'Plain Green', body: '#37b24d', accent: '#2b8a3e', cost: 150 },
+    { id: 'plainBlue', name: 'Plain Blue', body: '#1c7ed6', accent: '#1864ab', cost: 150 },
+    { id: 'plainPurple', name: 'Plain Purple', body: '#7950f2', accent: '#5f3dc4', cost: 150 },
+    { id: 'plainPink', name: 'Plain Pink', body: '#f06595', accent: '#c2255c', cost: 150 },
+    { id: 'plainBrown', name: 'Plain Brown', body: '#a0703c', accent: '#7a5230', cost: 150 },
+    { id: 'plainWhite', name: 'Plain White', body: '#f8f9fa', accent: '#ced4da', cost: 150 },
+    { id: 'plainBlack', name: 'Plain Black', body: '#2b2b33', accent: '#111116', cost: 150 },
+    { id: 'plainGrey', name: 'Plain Grey', body: '#adb5bd', accent: '#868e96', cost: 150 },
     // Rare — mixed colours
     { id: 'mint', name: 'Mint Choc Chip', body: '#98f5e1', accent: '#6b4226', cost: 750 },
     { id: 'sunsetSplit', name: 'Sunset Split', split: ['#ff9f1c', '#ff3d77'], accent: '#fff3b0', cost: 900 },
