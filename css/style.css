@@ -518,6 +518,7 @@ small { font-size: 0.75em; }
 .combo { display: inline-block; margin-left: 6px; color: #ff6b00; animation: popIn 0.4s; }
 
 .numpad {
+  touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
   display: grid; gap: 10px; min-height: 0;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(4, minmax(44px, 1fr));

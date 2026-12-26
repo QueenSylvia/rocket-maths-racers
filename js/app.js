@@ -337,7 +337,7 @@
       show(t.dataset.goto);
       return;
     }
-    if (t.dataset.key) { window.Race.press(t.dataset.key); return; }
+    if (t.dataset.key) return; // number pad keys respond on touch-down (see bindNumpad)
     if (t.dataset.group) { setup.group = t.dataset.group; setup.sub = null; window.Sound.play('click'); renderSetup(); return; }
     if (t.dataset.sub) { setup.sub = t.dataset.sub; window.Sound.play('click'); renderSetup(); return; }
     if (t.dataset.diff) { setup.difficulty = t.dataset.diff; window.Sound.play('click'); renderSetup(); return; }
@@ -430,6 +430,38 @@
     reader.readAsText(file);
   }
 
+  /**
+   * Number pad: keys react the moment a finger or mouse touches them (not on release), so quick
+   * taps are never lost. A tap in the small gap between keys goes to the nearest key.
+   */
+  function bindNumpad() {
+    const pad = $('numpad');
+    pad.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
+    pad.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault(); // keep focus where it is and stop the browser treating it as a scroll/zoom
+      let btn = e.target.closest('button[data-key]');
+      if (!btn) {
+        let best = null, bestD = Infinity;
+        pad.querySelectorAll('button[data-key]').forEach((b) => {
+          if (!b.offsetParent) return; // hidden (e.g. the R key)
+          const r = b.getBoundingClientRect();
+          const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+          const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+          const d = Math.hypot(dx, dy);
+          if (d < bestD) { bestD = d; best = b; }
+        });
+        if (!best || bestD > 16) return;
+        btn = best;
+      }
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 110);
+      window.Race.press(btn.dataset.key);
+    });
+    // Stop long-press menus and double-tap zoom on the pad.
+    pad.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
   function init() {
     applySettings();
     document.addEventListener('click', onClick);
@@ -439,10 +471,7 @@
     $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
     bindSettings();
     // Keep keyboard focus off the number pad so Enter/Space never double-trigger a key.
-    document.querySelectorAll('#numpad button').forEach((b) => {
-      b.tabIndex = -1;
-      b.addEventListener('mousedown', (e) => e.preventDefault());
-    });
+    bindNumpad();
     $('importFile').addEventListener('change', (e) => { if (e.target.files[0]) importSave(e.target.files[0]); e.target.value = ''; });
     // Ask the browser to keep our saved data even when the device is low on space.
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
