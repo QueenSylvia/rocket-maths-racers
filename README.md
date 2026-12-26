@@ -30,6 +30,10 @@ Then visit http://localhost:8765. It also works on GitHub Pages, Netlify or simi
 - **Stats**: totals, accuracy and speed charts, most-practised skills, AUTO skill levels and personal bests.
 - **Settings**: separate sound-effect and music controls (all audio is synthesised with Web Audio), an animations toggle, player name, a saved-progress summary, and a reset with a two-step confirmation.
 
+## Publishing updates
+
+Every commit is stamped with a new version by `.githooks/pre-commit`, which runs `tools/bump-version.py`. Enable the hook once per clone with `git config core.hooksPath .githooks`. The stamp adds `?v=<version>` to every CSS/JS file and writes `version.json`. When the game opens, or comes back to the foreground, it compares itself with `version.json` and reloads if it is out of date. Browsers like iPad Safari that keep old copies of files therefore always get the newest game, and saved progress is untouched.
+
 ## Code layout
 
 | File | Purpose |

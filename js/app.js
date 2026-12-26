@@ -479,6 +479,7 @@
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
     // Save when the page is hidden or closed, and refresh the streak when it comes back (e.g. the next day).
     document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && current !== 'race' && window.checkForUpdate) window.checkForUpdate();
       if (!window.Store.account()) return;
       if (document.hidden) window.Store.save();
       else { window.Store.refreshStreak(); if (current === 'menu' || current === 'streak') show(current); }

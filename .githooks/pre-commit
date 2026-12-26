@@ -1,0 +1,3 @@
+#!/bin/sh
+# Give every commit a fresh version stamp so players' browsers load the newest files.
+python3 tools/bump-version.py >/dev/null && git add index.html version.json
