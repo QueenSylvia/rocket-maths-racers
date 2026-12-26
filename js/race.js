@@ -172,7 +172,9 @@
     const dt = Math.min(64, ts - lastFrame); lastFrame = ts;
     const now = performance.now() - S.t0;
 
-    if (S.mode === 'timed') {
+    if (S.finishing) {
+      // Player has crossed the line: clock stopped, rockets glide on until the results appear.
+    } else if (S.mode === 'timed') {
       const left = S.setting * 1000 - now;
       $('timerValue').textContent = fmtTime(left);
       $('timerValue').parentElement.classList.toggle('hurry', left <= 10000);
@@ -192,11 +194,16 @@
           r.finishedAt = now;
           r.el.classList.add('finished');
           if (r.isPlayer) {
+            // Crossing the finish line ends the race.
             const place = ranking().indexOf(r) + 1;
+            S.finishing = true;
+            S.accepting = false;
+            $('timerValue').textContent = S.mode === 'timed' ? fmtTime(S.setting * 1000 - now) : fmtElapsed(now);
+            $('timerValue').parentElement.classList.remove('hurry');
             window.Sound.play('finish');
             window.App.confetti(place === 1 ? 80 : 40);
-            banner(`🏁 You crossed the finish line in <b>${ordinal(place)}</b> place!` +
-              (S.mode === 'count' && S.player.answered < S.setting ? '<br><small>Keep answering for bonus points ⭐</small>' : ''), 'win');
+            banner(`🏁 You crossed the finish line in <b>${ordinal(place)}</b> place!`, 'win');
+            later(endRace, 2200);
           }
         }
       }
@@ -330,7 +337,7 @@
     $('correctValue').textContent = p.correct;
 
     later(() => {
-      if (!S || S.over) return;
+      if (!S || S.over || S.finishing) return;
       if (S.mode === 'count' && p.answered >= S.setting) { endRace(); return; }
       nextQuestion();
     }, correct ? FEEDBACK_OK : FEEDBACK_BAD);
@@ -441,11 +448,15 @@
     const position = order.indexOf(p) + 1;
     const times = S.log.map((l) => l.time);
     // Timed races last exactly the chosen time; question races stop the clock at the final answer.
-    const duration = S.mode === 'timed' ? S.setting * 1000 : (S.mode === 'count' && S.lastSubmit ? S.lastSubmit : now);
+    // Crossing the finish line stops the clock; otherwise timed races last the chosen time and
+    // question races stop the clock at the final answer.
+    const finishedAt = S.mode !== 'practice' ? p.finishedAt : null;
+    const duration = finishedAt != null ? finishedAt : S.mode === 'timed' ? S.setting * 1000 : (S.mode === 'count' && S.lastSubmit ? S.lastSubmit : now);
     const result = {
       cfg: S.cfg,
       position,
       racers: order.map((r) => ({ name: r.name, rocket: r.rocket, isPlayer: r.isPlayer, finished: r.finishedAt != null, dist: r.dist })),
+      finished: finishedAt != null,
       attempted: p.answered,
       correct: p.correct,
       incorrect: p.answered - p.correct,

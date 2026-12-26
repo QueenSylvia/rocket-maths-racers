@@ -198,12 +198,19 @@
         const isNew = !prev || r.correct > (prev.correct || 0);
         pbs.push({ label: 'Most correct', value: r.correct, prev: prev ? prev.correct : null, isNew });
         if (isNew) b.correct = r.correct;
+        if (r.finished) {
+          const tNew = !prev || !prev.time || r.duration < prev.time;
+          pbs.push({ label: 'Fastest finish', value: window.Screens.fmtDuration(r.duration), prev: prev && prev.time ? window.Screens.fmtDuration(prev.time) : null, isNew: tNew });
+          if (tNew) b.time = r.duration;
+        }
       } else {
-        const isNew = !prev || !prev.time || r.duration < prev.time;
-        pbs.push({ label: 'Fastest finish', value: window.Screens.fmtDuration(r.duration), prev: prev && prev.time ? window.Screens.fmtDuration(prev.time) : null, isNew });
-        if (isNew) b.time = r.duration;
+        if (r.finished) {
+          const isNew = !prev || !prev.time || r.duration < prev.time;
+          pbs.push({ label: 'Fastest finish', value: window.Screens.fmtDuration(r.duration), prev: prev && prev.time ? window.Screens.fmtDuration(prev.time) : null, isNew });
+          if (isNew) b.time = r.duration;
+        }
         const cNew = !prev || r.correct > (prev.correct || 0);
-        pbs.push({ label: 'Most correct', value: `${r.correct}/${r.cfg.setting}`, prev: prev ? `${prev.correct}/${r.cfg.setting}` : null, isNew: cNew });
+        pbs.push({ label: 'Most correct', value: r.correct, prev: prev ? prev.correct : null, isNew: cNew });
         if (cNew) b.correct = r.correct;
       }
       const aNew = !prev || r.accuracy > (prev.accuracy || 0);
