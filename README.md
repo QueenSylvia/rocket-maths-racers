@@ -2,7 +2,7 @@
 
 A colourful space racing game for primary school students. Answer mental maths questions to power your rocket past computer-controlled opponents!
 
-No account, no server, no install: it's a plain static website. All progress is saved in the browser's local storage on that device.
+No server or install: it's a plain static website. Players log in with a username and password, and each player's progress is saved in the browser's local storage on that device.
 
 ## Play
 
@@ -15,6 +15,9 @@ python3 -m http.server 8765
 Then visit http://localhost:8765. It also works on GitHub Pages, Netlify or similar static hosting.
 
 ## Features
+
+- **Player accounts**: a "Who's playing?" screen with each player's rocket, sign-up with a username and password, an optional "stay logged in", a forgotten-password reset behind a grown-up check, and password changes. Passwords are stored only as salted PBKDF2-SHA256 hashes. Accounts live on the device, so there's no email and no server.
+- **Progress that survives updates**: saves are versioned and upgraded automatically when the save format changes (`MIGRATIONS` in `js/storage.js`). Rocket parts removed in an update fall back safely, and new free items unlock automatically. A backup copy is taken on every load and used if the main save is ever damaged. The game asks the browser for persistent storage, and players can download or load a backup file in Settings. Progress saved before accounts existed can be brought into a new account.
 
 - **Maths skills**: addition (to 10, single-digit, double-digit with/without carrying, mixed), subtraction (within 10, single-digit, double-digit with/without borrowing, mixed), multiplication (tables, single-digit, mixed), division (basic, remainders, mixed) and mixed practice sets. Every question is randomly generated, with recent repeats avoided.
 - **Difficulty**: Easy, Medium, Hard and **AUTO**. AUTO tracks each skill separately and adjusts gradually from a rolling window of accuracy, speed relative to the expected time, consistency and signs of guessing (very fast answers with patchy accuracy). Levels are shown as Developing → Progressing → Confident → Advanced and are remembered between sessions.
@@ -33,7 +36,9 @@ Then visit http://localhost:8765. It also works on GitHub Pages, Netlify or simi
 | --- | --- |
 | `index.html` | All screens |
 | `css/style.css` | Styling, animations, responsive layout |
-| `js/storage.js` | Local save data and daily-streak dates |
+| `js/accounts.js` | Device accounts, password hashing, sessions |
+| `js/login.js` | Login / sign-up screen |
+| `js/storage.js` | Per-player save data, migrations, backups, daily-streak dates |
 | `js/audio.js` | Synthesised sound effects, music and engine |
 | `js/catalog.js` | Rocket parts, costs, streak rewards, bot names |
 | `js/rocket.js` | SVG rocket renderer |

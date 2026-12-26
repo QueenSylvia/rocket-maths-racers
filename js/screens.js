@@ -410,6 +410,8 @@
     $('musicVol').value = Math.round(st.musicVol * 100);
     $('animOn').checked = st.animations;
     $('nameInput').value = d.name;
+    const acc = window.Accounts.get(window.Store.account());
+    $('accountName').textContent = acc ? acc.username : '—';
     const t = d.totals;
     const owned = Object.values(d.unlocked).reduce((s, a) => s + a.length, 0);
     const total = Object.values(window.Catalog.slots).reduce((s, a) => s + a.length, 0);

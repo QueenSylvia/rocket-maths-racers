@@ -2,7 +2,13 @@
 (function () {
   'use strict';
 
-  const KEY = 'rocketMathsRacers.save.v1';
+  // Save format version. Bump it and add a step to MIGRATIONS whenever the shape of the save changes,
+  // so existing players' progress is upgraded instead of lost.
+  const SCHEMA = 2;
+  const LEGACY_KEY = 'rocketMathsRacers.save.v1';        // single save used before accounts existed
+  const userKey = (k) => 'rocketMathsRacers.user.' + k + '.v1';
+  let KEY = null;        // current player's save key
+  let ACCOUNT = null;    // current player's account key
 
   function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -21,7 +27,7 @@
 
   function defaults() {
     return {
-      version: 1,
+      version: SCHEMA,
       name: '',
       created: Date.now(),
       points: 0,          // spendable balance
@@ -58,29 +64,85 @@
     return target;
   }
 
+  // Upgrade steps from older save versions. Never delete player progress in a migration.
+  const MIGRATIONS = {
+    1: (d) => { d.version = 2; return d; } // v1 → v2: accounts added; data shape unchanged
+  };
+
+  function migrate(d) {
+    let v = Number(d.version) || 1;
+    while (v < SCHEMA && MIGRATIONS[v]) { d = MIGRATIONS[v](d); v = Number(d.version) || v + 1; }
+    return d;
+  }
+
+  /**
+   * Make a save work with the current game: items removed in an update fall back to defaults
+   * (unlocked items are never taken away), and new free items are unlocked automatically.
+   */
+  function sanitize(d) {
+    const C = window.Catalog;
+    if (!C) return d;
+    const def = defaults();
+    for (const slot of Object.keys(C.slots)) {
+      if (!Array.isArray(d.unlocked[slot])) d.unlocked[slot] = def.unlocked[slot].slice();
+      C.slots[slot].forEach((item) => {
+        if (item.cost === 0 && !d.unlocked[slot].includes(item.id)) d.unlocked[slot].push(item.id);
+      });
+      if (!C.slots[slot].some((i) => i.id === d.rocket[slot])) d.rocket[slot] = def.rocket[slot];
+    }
+    for (const k of ['points', 'pointsEarned', 'pace', 'accEst']) {
+      if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = def[k];
+    }
+    if (!Array.isArray(d.history)) d.history = [];
+    if (!Array.isArray(d.streak.days)) d.streak.days = [];
+    if (!Array.isArray(d.streak.claimed)) d.streak.claimed = [];
+    return d;
+  }
+
+  function parse(raw) {
+    if (!raw) return null;
+    try {
+      const d = JSON.parse(raw);
+      return d && typeof d === 'object' && !Array.isArray(d) ? d : null;
+    } catch (e) { return null; }
+  }
+
   const Store = {
     data: defaults(),
     available: true,
+    SCHEMA,
+
+    /** Switch to a player's own save. */
+    useAccount(accountKey) {
+      ACCOUNT = accountKey;
+      KEY = userKey(accountKey);
+      return this.load();
+    },
+
+    account() { return ACCOUNT; },
 
     load() {
-      try {
-        const raw = localStorage.getItem(KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          // Ability records hold arrays that should not be default-merged, so merge only top-level shapes.
-          this.data = mergeDefaults(parsed, defaults());
-        }
-      } catch (e) {
-        this.available = false;
-        this.data = defaults();
+      let raw = null;
+      try { raw = KEY ? localStorage.getItem(KEY) : null; } catch (e) { this.available = false; }
+      let d = parse(raw);
+      if (d) {
+        // Keep a copy of the last save that loaded fine, taken before this version of the game
+        // touches it. If an update ever went wrong, this copy can be restored.
+        try { localStorage.setItem(KEY + '.bak', raw); } catch (e) { /* ignore */ }
+      } else if (raw || KEY) {
+        // Main save missing or damaged: fall back to the backup copy.
+        try { d = parse(localStorage.getItem(KEY + '.bak')); } catch (e) { d = null; }
       }
+      this.data = d ? sanitize(mergeDefaults(migrate(d), defaults())) : defaults();
       this.refreshStreak();
       return this.data;
     },
 
     save() {
+      if (!KEY) return;
       try {
         localStorage.setItem(KEY, JSON.stringify(this.data));
+        if (window.Accounts && ACCOUNT) window.Accounts.updateSummary(ACCOUNT, this.data);
       } catch (e) {
         this.available = false;
       }
@@ -88,14 +150,54 @@
 
     reset() {
       const keepSettings = this.data.settings;
-      try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+      const keepName = this.data.name;
       this.data = defaults();
       this.data.settings = keepSettings;
+      this.data.name = keepName;
       this.save();
     },
 
+    logout() { this.save(); KEY = null; ACCOUNT = null; this.data = defaults(); },
+
     sizeKB() {
       try { return ((localStorage.getItem(KEY) || '').length / 1024).toFixed(1); } catch (e) { return '0'; }
+    },
+
+    // ---- Progress from before accounts existed ----
+    hasLegacy() {
+      try {
+        const d = parse(localStorage.getItem(LEGACY_KEY));
+        return !!(d && ((d.totals && (d.totals.races || d.totals.practice)) || d.points));
+      } catch (e) { return false; }
+    },
+    legacySummary() {
+      try { const d = parse(localStorage.getItem(LEGACY_KEY)); return d ? { name: d.name, points: d.points, races: d.totals && d.totals.races } : null; } catch (e) { return null; }
+    },
+    /** Move the old single save into the current account (keeps a renamed copy, never deletes it). */
+    claimLegacy() {
+      try {
+        const raw = localStorage.getItem(LEGACY_KEY);
+        const d = parse(raw);
+        if (!d) return false;
+        this.data = sanitize(mergeDefaults(migrate(d), defaults()));
+        this.save();
+        localStorage.setItem(LEGACY_KEY + '.claimed', raw);
+        localStorage.removeItem(LEGACY_KEY);
+        return true;
+      } catch (e) { return false; }
+    },
+
+    // ---- Backup file ----
+    exportJSON() {
+      return JSON.stringify({ app: 'rocket-maths-racers', schema: SCHEMA, exported: new Date().toISOString(), data: this.data }, null, 1);
+    },
+    importJSON(text) {
+      const file = parse(text);
+      const d = file && file.app === 'rocket-maths-racers' ? file.data : null;
+      if (!d || typeof d !== 'object' || !d.totals) throw new Error('That file isn\'t a Rocket Maths Racers backup.');
+      this.data = sanitize(mergeDefaults(migrate(d), defaults()));
+      this.save();
+      this.refreshStreak();
     },
 
     /** If the player missed a day, the current streak drops to 0 (longest is kept). */

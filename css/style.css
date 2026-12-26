@@ -260,6 +260,54 @@ small { font-size: 0.75em; }
 .booster-flame { animation: flicker 0.12s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: right center; }
 
 /* ==========================================================================
+   LOGIN
+   ========================================================================== */
+.login-wrap { max-width: 720px; margin: 0 auto; }
+.login-panel { display: flex; flex-direction: column; gap: 14px; align-items: stretch; padding: 22px; }
+.login-panel[hidden] { display: none; }
+.login-panel > .btn-back { align-self: flex-start; }
+.login-title { margin: 0; text-align: center; font-size: clamp(26px, 4vw, 34px); }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.profile-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px; border-radius: 22px;
+  border: 3px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1); transition: transform 0.12s;
+}
+.profile-card:hover { transform: translateY(-4px) rotate(-1deg); border-color: var(--yellow); }
+.profile-rocket { width: 120px; }
+.profile-rocket .rocket { width: 100%; }
+.profile-name { font-size: 20px; font-weight: 700; word-break: break-word; }
+.profile-meta { font-size: 14px; color: var(--muted); }
+.profile-new { border-style: dashed; justify-content: center; }
+.profile-plus { font-size: 46px; }
+.login-rocket { width: 180px; margin: 0 auto; animation: float 3s ease-in-out infinite; }
+.login-rocket .rocket { width: 100%; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 18px; font-weight: 600; }
+.field input, .pw-wrap input, .modal input[type=password] {
+  font-family: inherit; font-size: 20px; padding: 12px 14px; border-radius: 14px; width: 100%;
+  border: 3px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.95); color: #23164f;
+}
+.modal input[type=password], .modal input[type=text] { margin: 6px 0; text-align: center; }
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { padding-right: 54px; }
+.pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 22px; padding: 6px; }
+.check { display: flex; align-items: center; gap: 10px; font-size: 17px; cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--green); flex: none; }
+.check[hidden] { display: none; }
+.form-error { color: #ffb3b3; font-weight: 600; margin: 0; min-height: 1.2em; text-align: center; }
+.login-submit { width: 100%; }
+.link-btn { background: none; border: none; color: #8ff0ff; text-decoration: underline; font-size: 16px; }
+.login-panel.shake { animation: wobble 0.4s; }
+.gate-q { font-size: 24px !important; }
+.btn-switch {
+  position: absolute; right: 16px; top: 16px; z-index: 2; border: 2px solid var(--panel-border); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15); padding: 8px 14px; font-size: 16px; font-weight: 600;
+}
+#screen-menu { position: relative; }
+.account-line { margin: 0 0 10px; }
+.btn-stack { display: flex; flex-direction: column; gap: 8px; }
+.backup-title { margin-top: 18px; }
+
+/* ==========================================================================
    SETUP
    ========================================================================== */
 .setup-step { margin-bottom: 22px; }
@@ -698,7 +746,7 @@ small { font-size: 0.75em; }
 /* ==========================================================================
    SETTINGS
    ========================================================================== */
-.settings-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+.settings-layout { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: start; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.12); }
 .setting-row label { font-size: 18px; }
 input[type=range] { width: 50%; accent-color: var(--yellow); height: 28px; }

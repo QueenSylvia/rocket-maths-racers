@@ -16,7 +16,10 @@
     current = name;
     window.scrollTo(0, 0);
     if (name !== 'race') window.Sound.setMusicMode('menu');
+    // The date may have changed since the game was opened (e.g. it stayed open past midnight).
+    if (window.Store.account()) window.Store.refreshStreak();
     const S = window.Screens;
+    if (name === 'login') window.Login.render();
     if (name === 'menu') S.renderMenu();
     if (name === 'garage') S.renderGarage();
     if (name === 'streak') S.renderStreak();
@@ -317,7 +320,6 @@
               applySettings();
               toast('Progress reset. Fresh start!');
               show('menu');
-              askName(true);
             } }
           ]
         }), 50) }
@@ -343,7 +345,13 @@
     if (t.dataset.slot) { window.Sound.play('click'); window.Screens.renderGarage(t.dataset.slot); return; }
     if (t.dataset.item) { window.Screens.garageClick(t.dataset.item); return; }
 
+    if (window.Login.handleClick(t)) return;
+
     switch (t.dataset.action) {
+      case 'logout': window.Sound.play('click'); window.Login.logout(); break;
+      case 'change-pw': window.Login.changePassword(); break;
+      case 'export-save': exportSave(); break;
+      case 'import-save': $('importFile').click(); break;
       case 'play': window.Sound.play('click'); openSetup(false); break;
       case 'practice': window.Sound.play('click'); openSetup(true); break;
       case 'launch': window.Sound.play('click'); launch(); break;
@@ -389,8 +397,40 @@
     window.removeEventListener('keydown', firstGesture);
   }
 
+  function exportSave() {
+    const blob = new Blob([window.Store.exportJSON()], { type: 'application/json' });
+    const a = document.createElement('a');
+    const who = (D().name || 'player').replace(/[^A-Za-z0-9_-]+/g, '-');
+    a.href = URL.createObjectURL(blob);
+    a.download = `rocket-maths-${who}-${window.Store.todayStr()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('⬇️ Backup downloaded!');
+  }
+
+  function importSave(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      modal({
+        title: 'Load this backup?',
+        html: '<p>This replaces the progress in <b>this account</b> with the progress in the file.</p>',
+        buttons: [
+          { label: 'Cancel', cls: 'btn-grey' },
+          { label: 'Load backup', cls: 'btn-green', action: () => {
+            try {
+              window.Store.importJSON(String(reader.result));
+              applySettings();
+              toast('✔ Backup loaded!');
+              show('settings');
+            } catch (e) { toast('⚠️ ' + e.message); }
+          } }
+        ]
+      });
+    };
+    reader.readAsText(file);
+  }
+
   function init() {
-    window.Store.load();
     applySettings();
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
@@ -403,10 +443,19 @@
       b.tabIndex = -1;
       b.addEventListener('mousedown', (e) => e.preventDefault());
     });
-    show('menu');
-    if (!D().name) askName(true);
+    $('importFile').addEventListener('change', (e) => { if (e.target.files[0]) importSave(e.target.files[0]); e.target.value = ''; });
+    // Ask the browser to keep our saved data even when the device is low on space.
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
+    // Save when the page is hidden or closed, and refresh the streak when it comes back (e.g. the next day).
+    document.addEventListener('visibilitychange', () => {
+      if (!window.Store.account()) return;
+      if (document.hidden) window.Store.save();
+      else { window.Store.refreshStreak(); if (current === 'menu' || current === 'streak') show(current); }
+    });
+    window.addEventListener('pagehide', () => window.Store.save());
+    window.Login.start();
   }
 
-  window.App = { show, modal, closeModal, toast, confetti };
+  window.App = { show, modal, closeModal, toast, confetti, applySettings };
   document.addEventListener('DOMContentLoaded', init);
 })();

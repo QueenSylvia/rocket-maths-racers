@@ -21,8 +21,63 @@
 
   <main id="app">
 
+    <!-- ============ LOGIN ============ -->
+    <section class="screen active" id="screen-login">
+      <header class="menu-header">
+        <h1 class="logo"><span class="logo-top">Rocket</span><span class="logo-bottom">Maths Racers</span></h1>
+      </header>
+
+      <div class="login-wrap">
+        <!-- Pick a player -->
+        <div class="panel login-panel" id="loginPick">
+          <h2 class="login-title">👋 Who's playing?</h2>
+          <div class="profile-grid" id="profileGrid"></div>
+        </div>
+
+        <!-- Log in -->
+        <form class="panel login-panel" id="loginForm" hidden autocomplete="on">
+          <button type="button" class="btn-back" data-action="login-back">← Players</button>
+          <div class="login-rocket" id="loginRocket"></div>
+          <h2 class="login-title">Welcome back, <span id="loginName"></span>!</h2>
+          <input type="text" id="loginUser" name="username" autocomplete="username" hidden>
+          <label class="field">
+            <span>🔑 Password</span>
+            <span class="pw-wrap"><input type="password" id="loginPass" name="password" autocomplete="current-password" maxlength="64" required><button type="button" class="pw-eye" data-action="toggle-pw" data-target="loginPass" aria-label="Show password">👁️</button></span>
+          </label>
+          <label class="check"><input type="checkbox" id="loginRemember"> Stay logged in on this device</label>
+          <p class="form-error" id="loginError" aria-live="polite"></p>
+          <button type="submit" class="btn-big btn-green login-submit">🚀 Let's go!</button>
+          <button type="button" class="link-btn" data-action="forgot-pw">Forgot your password?</button>
+        </form>
+
+        <!-- Create account -->
+        <form class="panel login-panel" id="signupForm" hidden autocomplete="on">
+          <button type="button" class="btn-back" data-action="login-back" id="signupBack">← Players</button>
+          <h2 class="login-title">✨ New space racer</h2>
+          <label class="field">
+            <span>🧑‍🚀 Username</span>
+            <input type="text" id="signupUser" name="username" autocomplete="username" maxlength="16" placeholder="e.g. StarRacer" required>
+          </label>
+          <label class="field">
+            <span>🔑 Password</span>
+            <span class="pw-wrap"><input type="password" id="signupPass" name="new-password" autocomplete="new-password" maxlength="64" required><button type="button" class="pw-eye" data-action="toggle-pw" data-target="signupPass" aria-label="Show password">👁️</button></span>
+          </label>
+          <label class="field">
+            <span>🔑 Type it again</span>
+            <input type="password" id="signupPass2" autocomplete="new-password" maxlength="64" required>
+          </label>
+          <label class="check" id="legacyRow" hidden><input type="checkbox" id="signupLegacy" checked> <span id="legacyText">Bring in the progress already saved on this device</span></label>
+          <label class="check"><input type="checkbox" id="signupRemember"> Stay logged in on this device</label>
+          <p class="form-error" id="signupError" aria-live="polite"></p>
+          <button type="submit" class="btn-big btn-green login-submit">🚀 Create my racer</button>
+          <p class="small-note">Your account and progress are saved on this device only — no email needed. Ask a grown-up to help you remember your password!</p>
+        </form>
+      </div>
+    </section>
+
     <!-- ============ MAIN MENU ============ -->
-    <section class="screen active" id="screen-menu">
+    <section class="screen" id="screen-menu">
+      <button class="btn-switch" data-action="logout">👤 Switch player</button>
       <header class="menu-header">
         <h1 class="logo"><span class="logo-top">Rocket</span><span class="logo-bottom">Maths Racers</span></h1>
       </header>
@@ -277,9 +332,24 @@
           </div>
         </div>
         <div class="panel">
+          <h3 class="panel-title">👤 Account</h3>
+          <p class="account-line">Logged in as <b id="accountName"></b></p>
+          <div class="btn-stack">
+            <button class="btn-small btn-blue" data-action="change-pw">🔑 Change password</button>
+            <button class="btn-small btn-purple" data-action="logout">👋 Log out</button>
+          </div>
+          <h3 class="panel-title backup-title">📦 Backup file</h3>
+          <p class="small-note">Save a copy of your progress as a file, so you can keep it safe or move it to another device or browser.</p>
+          <div class="btn-stack">
+            <button class="btn-small btn-green" data-action="export-save">⬇️ Download my progress</button>
+            <button class="btn-small btn-grey" data-action="import-save">⬆️ Load a backup file</button>
+            <input type="file" id="importFile" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <div class="panel">
           <h3 class="panel-title">💾 Saved progress</h3>
           <div id="savedSummary" class="saved-summary"></div>
-          <p class="device-note">📱 Your progress is saved in <strong>this browser on this device</strong>. It won't move to another computer, tablet or browser automatically, and clearing your browser data will remove it.</p>
+          <p class="device-note">📱 Your account and progress are saved in <strong>this browser on this device</strong>. Game updates never remove them, but they won't move to another computer, tablet or browser automatically, and clearing your browser data removes them. Use <b>Download my progress</b> to keep a backup.</p>
           <button class="btn-small btn-red" data-action="reset-progress">Reset all progress</button>
         </div>
       </div>
@@ -299,6 +369,7 @@
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
   <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
 
+  <script src="js/accounts.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/catalog.js"></script>
@@ -308,6 +379,7 @@
   <script src="js/starfield.js"></script>
   <script src="js/race.js"></script>
   <script src="js/screens.js"></script>
+  <script src="js/login.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
