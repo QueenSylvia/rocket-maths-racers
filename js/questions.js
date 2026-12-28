@@ -238,11 +238,6 @@
     return [a, 10 - a];
   }
 
-  function tenAdd(L) {
-    const [a, b] = tenPair(L);
-    return q(std(a, 'add', b), 10, 'add', { tens: true });
-  }
-
   function tenSub(L) {
     const [a, b] = tenPair(L);
     return q(std(10, 'sub', a), b, 'sub', { tens: true });
@@ -263,7 +258,7 @@
     mul_tab: mulTables, mul1d, mul_mix_big: mulMixed,
     div_basic: divBasic, div_rem: divRemainder, div_mix_big: divMixed,
     miss_add: missAdd, miss_sub: missSub, miss_muldiv: missMulDiv,
-    ten_add: tenAdd, ten_sub: tenSub, ten_miss: tenMiss
+    ten_sub: tenSub, ten_miss: tenMiss
   };
 
   const GROUPS = [
@@ -298,10 +293,9 @@
       { id: 'miss_mix', name: 'Mixed missing numbers', example: 'All kinds of ?', pool: ['miss_add', 'miss_sub', 'miss_muldiv'] }
     ] },
     { id: 'tens', name: 'Friends of Ten', icon: '🔟', colour: '#20c997', subs: [
-      { id: 'ten_add', name: 'Friends of ten +', example: '7 + 3 = ?' },
       { id: 'ten_sub', name: 'Friends of ten −', example: '10 − 3 = ?' },
       { id: 'ten_miss', name: 'Missing friend', example: '6 + ? = 10' },
-      { id: 'ten_mix', name: 'Mixed friends of ten', example: '+, − and ?', pool: ['ten_add', 'ten_sub', 'ten_miss'] }
+      { id: 'ten_mix', name: 'Mixed friends of ten', example: '− and ?', pool: ['ten_sub', 'ten_miss'] }
     ] },
     { id: 'mixed', name: 'Mixed', icon: '🎲', colour: '#cc5de8', subs: [
       { id: 'mix_all', name: 'Everything mixed!', example: '+ − × ÷',
