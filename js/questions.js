@@ -230,13 +230,40 @@
     return q(`? ÷ ${t} = ${m}`, p, 'div', { missing: true });
   }
 
+  // ---------- FRIENDS OF TEN (number pairs that make 10) ----------
+  /** A pair that makes 10. Easy levels stick to 1–9; harder levels may include 0 and 10. */
+  function tenPair(L) {
+    const lo = L >= 5 && chance(0.12) ? 0 : 1;
+    const a = ri(lo, 10 - lo);
+    return [a, 10 - a];
+  }
+
+  function tenAdd(L) {
+    const [a, b] = tenPair(L);
+    return q(std(a, 'add', b), 10, 'add', { tens: true });
+  }
+
+  function tenSub(L) {
+    const [a, b] = tenPair(L);
+    return q(std(10, 'sub', a), b, 'sub', { tens: true });
+  }
+
+  function tenMiss(L) {
+    const [a, b] = tenPair(L);
+    const r = Math.random();
+    if (L < 4 || r < 0.45) return q(`${a} + ? = 10`, b, 'add', { missing: true, tens: true });
+    if (r < 0.75) return q(`? + ${b} = 10`, a, 'add', { missing: true, tens: true });
+    return q(`10 − ? = ${b}`, a, 'sub', { missing: true, tens: true });
+  }
+
   // ---------- Category definitions ----------
   const GEN = {
     add10, add1d, add2d_nc: add2dNoCarry, add2d_c: add2dCarry,
     sub10, sub1d, sub2d_nb: sub2dNoBorrow, sub2d_b: sub2dBorrow,
     mul_tab: mulTables, mul1d, mul_mix_big: mulMixed,
     div_basic: divBasic, div_rem: divRemainder, div_mix_big: divMixed,
-    miss_add: missAdd, miss_sub: missSub, miss_muldiv: missMulDiv
+    miss_add: missAdd, miss_sub: missSub, miss_muldiv: missMulDiv,
+    ten_add: tenAdd, ten_sub: tenSub, ten_miss: tenMiss
   };
 
   const GROUPS = [
@@ -270,6 +297,12 @@
       { id: 'miss_muldiv', name: 'Missing number × and ÷', example: '? × 6 = 42' },
       { id: 'miss_mix', name: 'Mixed missing numbers', example: 'All kinds of ?', pool: ['miss_add', 'miss_sub', 'miss_muldiv'] }
     ] },
+    { id: 'tens', name: 'Friends of Ten', icon: '🔟', colour: '#20c997', subs: [
+      { id: 'ten_add', name: 'Friends of ten +', example: '7 + 3 = ?' },
+      { id: 'ten_sub', name: 'Friends of ten −', example: '10 − 3 = ?' },
+      { id: 'ten_miss', name: 'Missing friend', example: '6 + ? = 10' },
+      { id: 'ten_mix', name: 'Mixed friends of ten', example: '+, − and ?', pool: ['ten_add', 'ten_sub', 'ten_miss'] }
+    ] },
     { id: 'mixed', name: 'Mixed', icon: '🎲', colour: '#cc5de8', subs: [
       { id: 'mix_all', name: 'Everything mixed!', example: '+ − × ÷',
         pool: ['add10', 'add1d', 'add2d_nc', 'add2d_c', 'sub10', 'sub1d', 'sub2d_nb', 'sub2d_b', 'mul_tab', 'mul1d', 'div_basic', 'div_rem'] },
@@ -300,7 +333,7 @@
     let t = 2000 + 900 * (digits - 1);
     t += { add: 0, sub: 400, mul: 500, div: 1000 }[qn.op];
     if (qn.carry) t += 1500 * qn.carry;
-    if (qn.missing) t += 1000;
+    if (qn.missing) t += qn.tens ? 500 : 1000;
     if (qn.remainder) t += 2500;
     if (qn.big) t += 1500;
     if (qn.extra) t += 1200;
