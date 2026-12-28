@@ -166,6 +166,7 @@
       case 'flower': return emoji('🌸', 30, 27, 10) + emoji('🌼', 44, 39, 10) + emoji('🌸', 82, 36, 8);
       case 'gem': return emoji('💎', 40, 32, 14);
       case 'medal': return emoji('🏅', 40, 33, 13);
+      case 'trophy': return emoji('🏆', 40, 33, 14);
       default: return '';
     }
   }
@@ -226,6 +227,12 @@
       case 'antenna':
         return `<line x1="74" y1="20" x2="80" y2="5" stroke="#555" stroke-width="2" stroke-linecap="round"/><circle cx="80" cy="5" r="3.5" fill="#ff3b6b" class="blink"/>`;
       case 'crown': return emoji('👑', 66, 13, 13);
+      case 'flameCrown':
+        return `<g class="flicker">` +
+          [[54, 13, '#ff3d00'], [60, 6, '#ff9100'], [66, 2, '#ffd600'], [72, 6, '#ff9100'], [78, 13, '#ff3d00']]
+            .map(([x, y, c]) => `<path d="M${x - 4} 20 Q${x - 5} ${y + 5} ${x} ${y} Q${x + 5} ${y + 5} ${x + 4} 20 Z" fill="${c}"/>`).join('') +
+          `</g><rect x="51" y="17" width="30" height="6" rx="2" fill="#ffd700" stroke="#b8860b" stroke-width="1"/>` +
+          `<circle cx="60" cy="20" r="1.6" fill="#ff1744"/><circle cx="66" cy="20" r="1.6" fill="#00e5ff"/><circle cx="72" cy="20" r="1.6" fill="#ff1744"/>`;
       case 'topHat': return emoji('🎩', 66, 11, 15);
       case 'unicornHorn':
         return `<path d="M101 30 L124 33 L101 38 Z" fill="#ffe082" stroke="#ffb300" stroke-width="1.2"/>` +
@@ -289,6 +296,11 @@
         return [[0, 8, 5, '#ff4d4d'], [112, 4, 5.5, '#ffd23f'], [118, 58, 4.5, '#7ed957'], [28, 66, 4, '#3fa9ff'], [86, 66, 5, '#9b5de5'], [50, 0, 3.5, '#ff70a6'], [-6, 52, 4, '#00e5ff'], [100, 30, 2.5, '#ffffff']]
           .map(([x, y, r, c], i) => `<path d="${starPath(x, y, r)}" fill="${c}" class="twinkle" style="animation-delay:${i * -0.25}s"/>`).join('') +
           `<ellipse cx="58" cy="34" rx="64" ry="34" fill="none" stroke="url(#rainbowGlow)" stroke-width="3" opacity=".45" class="halo"/>`;
+      case 'goldAura':
+        return `<ellipse cx="58" cy="34" rx="66" ry="36" fill="none" stroke="#ffd700" stroke-width="3.5" opacity=".55" class="halo"/>` +
+          `<ellipse cx="58" cy="34" rx="60" ry="31" fill="none" stroke="#fff3a8" stroke-width="1.5" opacity=".6" stroke-dasharray="4 6" class="halo"/>` +
+          [[0, 6, 5.5], [112, 2, 6], [120, 58, 5], [26, 68, 4.5], [88, 68, 5.5], [56, -2, 4], [-8, 50, 4.5], [104, 34, 3]]
+            .map(([x, y, r], i) => `<path d="${starPath(x, y, r)}" fill="${i % 2 ? '#ffd700' : '#fff8d6'}" stroke="#ffae00" stroke-width=".6" class="twinkle" style="animation-delay:${i * -0.22}s"/>`).join('');
       case 'aura':
         return [[2, 8, 4], [110, 6, 5], [116, 60, 4], [30, 66, 3.5], [84, 64, 4.5], [52, 2, 3], [-4, 54, 3]]
           .map(([x, y, r], i) => `<path d="${starPath(x, y, r)}" fill="${i % 2 ? '#fff59d' : '#ffffff'}" class="twinkle" style="animation-delay:${i * -0.3}s"/>`).join('');

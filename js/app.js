@@ -253,6 +253,8 @@
       for (const days of streak.newMilestones) {
         const m = window.Catalog.milestones.find((x) => x.days === days);
         add(`${m.title} reward 🔥`, m.bonus);
+        if (m.crystals) { d.crystals = (d.crystals || 0) + m.crystals; d.crystalsEarned = (d.crystalsEarned || 0) + m.crystals; newUnlocks.push(`💠 ${m.crystals} Cosmic Crystal${m.crystals > 1 ? 's' : ''}`); }
+        if (m.shields) { d.shields = Math.min(2, (d.shields || 0) + m.shields); newUnlocks.push('🛡️ Streak Shield'); }
         for (const [slot, id] of m.rewards) {
           if (!d.unlocked[slot].includes(id)) {
             d.unlocked[slot].push(id);

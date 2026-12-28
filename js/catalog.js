@@ -60,6 +60,9 @@
     { id: 'comet', name: 'Comet Silver', gradient: ['#ffffff', '#c9d6ff', '#8e9eab'], accent: '#5ee7ff', streak: 3 },
     { id: 'nebula', name: 'Nebula', gradient: ['#7f00ff', '#e100ff', '#00f5d4', '#7f00ff'], accent: '#00f5d4', streak: 14, anim: true },
     { id: 'legend', name: 'Cosmic Legend', gradient: ['#000428', '#ffd700', '#ff00cc', '#000428'], accent: '#ffd700', streak: 30, anim: true, glow: '#ffd700' },
+    { id: 'blazingStreak', name: 'Blazing Streak', gradient: ['#ff3d00', '#ff9100', '#ffea00', '#ff3d00'], accent: '#fff3c4', streak: 21, anim: true, glow: '#ff9100' },
+    { id: 'eternalFlame', name: 'Eternal Flame', gradient: ['#1a0033', '#ff006e', '#ffbe0b', '#3a86ff', '#1a0033'], accent: '#ffbe0b', streak: 60, anim: true, glow: '#ff006e' },
+    { id: 'streakGold', name: '90-Day Legend Gold', gradient: ['#fff8d6', '#ffd700', '#ffae00', '#fff3a8', '#ffd700'], accent: '#ffffff', streak: 90, anim: true, glow: '#ffe066' },
     // Pretty pastels
     { id: 'babyPink', name: 'Baby Pink', body: '#ffb3d1', accent: '#ff70a6', cost: 300 },
     { id: 'lavender', name: 'Lavender', body: '#c9b6ff', accent: '#7b5cd6', cost: 300 },
@@ -132,6 +135,9 @@
     { id: 'fairyWings', name: 'Fairy Wings', icon: '🧚', cost: 8500, layer: 'wings', clash: ['head'] },
     { id: 'medal', name: 'Gold Medal', icon: '🏅', streak: 7, layer: 'sticker' },
     { id: 'crown', name: 'Royal Crown', icon: '👑', streak: 30, layer: 'head' },
+    { id: 'trophy', name: 'Champion Trophy', icon: '🏆', streak: 45, layer: 'sticker' },
+    { id: 'flameCrown', name: 'Flame Crown', icon: '🔥', streak: 75, layer: 'head' },
+    { id: 'goldAura', name: 'Golden Glory Aura', icon: '🌟', streak: 90, layer: 'aura' },
     { id: 'orbitRings', name: 'Orbit Rings', icon: '🪐', crystals: 6, layer: 'orbit' },
     { id: 'heartAura', name: 'Heart Aura', icon: '💖', crystals: 7, layer: 'aura' },
     { id: 'rainbowAura', name: 'Rainbow Aura', icon: '🌈', crystals: 8, layer: 'aura' }
@@ -176,6 +182,8 @@
     { id: 'swan', name: 'Swan', emoji: '🦢', cost: 2500 },
     { id: 'princess', name: 'Princess', emoji: '👸', cost: 4000 },
     { id: 'dragon', name: 'Star Dragon', emoji: '🐲', streak: 14 },
+    { id: 'eagle', name: 'Golden Eagle', emoji: '🦅', streak: 21 },
+    { id: 'streakElf', name: 'Speedy Elf', emoji: '🧝', streak: 60 },
     { id: 'peacock', name: 'Peacock Pilot', emoji: '🦚', crystals: 5 },
     { id: 'custom', name: 'My Own Driver', emoji: '📸', crystals: 12, custom: true }
   ];
@@ -218,6 +226,8 @@
     { id: 'glitter', name: 'Glitter Dust', icon: '✨', cost: 4800, art: true },
     { id: 'butterflies', name: 'Butterfly Flutter', icon: '🦋', cost: 7000, art: true },
     { id: 'cometTail', name: 'Comet Tail', icon: '☄️', streak: 7 },
+    { id: 'streakFlames', name: 'Streak Flames', icon: '🔥', streak: 45, emoji: ['🔥', '⭐'] },
+    { id: 'goldenStars', name: 'Golden Stars', icon: '🌟', streak: 75, emoji: ['🌟', '💛'] },
     { id: 'confettiTrain', name: 'Confetti Train', emoji: ['🚃', '🎊'], crystals: 5 },
     { id: 'fairyDust', name: 'Fairy Dust', icon: '🧚', crystals: 8, art: true },
     { id: 'crystalShards', name: 'Crystal Shards', emoji: ['💠', '💎'], crystals: 6 }
@@ -239,7 +249,13 @@
     { days: 3, bonus: 50, rewards: [['colour', 'comet']], title: '3-day streak' },
     { days: 7, bonus: 100, rewards: [['decoration', 'medal'], ['trail', 'cometTail']], title: '7-day streak' },
     { days: 14, bonus: 200, rewards: [['driver', 'dragon'], ['colour', 'nebula']], title: '14-day streak' },
-    { days: 30, bonus: 500, rewards: [['colour', 'legend'], ['decoration', 'crown']], title: '30-day streak' }
+    { days: 30, bonus: 500, rewards: [['colour', 'legend'], ['decoration', 'crown']], title: '30-day streak' },
+    // Big streaks also give 💠 crystals and 🛡️ Streak Shields
+    { days: 21, bonus: 300, crystals: 1, rewards: [['colour', 'blazingStreak'], ['driver', 'eagle']], title: '21-day streak' },
+    { days: 45, bonus: 600, crystals: 2, shields: 1, rewards: [['decoration', 'trophy'], ['trail', 'streakFlames']], title: '45-day streak' },
+    { days: 60, bonus: 800, crystals: 3, rewards: [['colour', 'eternalFlame'], ['driver', 'streakElf']], title: '60-day streak' },
+    { days: 75, bonus: 1000, crystals: 4, shields: 1, rewards: [['decoration', 'flameCrown'], ['trail', 'goldenStars']], title: '75-day streak' },
+    { days: 90, bonus: 2000, crystals: 5, rewards: [['colour', 'streakGold'], ['decoration', 'goldAura']], title: '90-day streak' }
   ];
 
   const firstNames = ['Zara', 'Max', 'Nova', 'Raj', 'Luna', 'Bo', 'Sami', 'Ollie', 'Pip', 'Kai', 'Mia', 'Gus',

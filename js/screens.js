@@ -857,18 +857,20 @@
     else msg = '🚀 Finish a race today to start a new streak!';
     $('streakMsg').textContent = msg;
 
-    $('milestones').innerHTML = window.Catalog.milestones.map((m) => {
+    $('milestones').innerHTML = window.Catalog.milestones.slice().sort((a, b) => a.days - b.days).map((m) => {
       const done = s.longest >= m.days;
       const prog = Math.min(1, s.current / m.days);
       const rewards = m.rewards.map(([slot, id]) => {
         const item = window.Catalog.get(slot, id);
-        const icon = item.emoji || item.icon || '🎨';
+        const icon = item.icon || (Array.isArray(item.emoji) ? item.emoji[0] : item.emoji) || '🎨';
         return `<span class="reward-pill">${slot === 'colour' ? '🎨' : icon} ${item.name}</span>`;
       }).join('');
       return `<div class="milestone ${done ? 'done' : ''}">` +
         `<div class="ms-badge">${done ? '🏆' : '🔒'}<b>${m.days}</b><small>days</small></div>` +
         `<div class="ms-body"><div class="ms-title">${m.title} ${done ? '— unlocked!' : ''}</div>` +
-        `<div class="ms-rewards">${rewards}<span class="reward-pill">⭐ +${m.bonus}</span></div>` +
+        `<div class="ms-rewards">${rewards}<span class="reward-pill">⭐ +${m.bonus.toLocaleString()}</span>` +
+        (m.crystals ? `<span class="reward-pill">💠 +${m.crystals}</span>` : '') +
+        (m.shields ? `<span class="reward-pill">🛡️ Shield</span>` : '') + `</div>` +
         `<div class="bar"><i style="width:${(done ? 1 : prog) * 100}%"></i></div></div></div>`;
     }).join('');
 
