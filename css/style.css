@@ -202,6 +202,41 @@ small { font-size: 0.75em; }
 .trail-cometTail { background: linear-gradient(270deg, #ffffff, #8ff0ff 30%, rgba(80, 120, 255, 0)); box-shadow: 0 0 16px #8ff0ff; height: 50%; }
 .trail-cometTail i { background: #fff; box-shadow: 0 0 8px #8ff0ff; }
 
+/* Drawn (SVG art) trails */
+.trail-art { background: none; overflow: visible; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
+.trail-art svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.trail-art .scroll { animation: trailScroll 1s linear infinite; }
+.trail-art .scroll-fast { animation-duration: 0.35s; }
+.trail-art .scroll-mid { animation-duration: 0.9s; }
+.trail-art .scroll-slow { animation-duration: 1.6s; }
+.trail-ribbon .scroll { animation-name: trailScroll40; }
+.trail-neonWave .scroll { animation-name: trailScroll30; }
+.trail-helix .scroll { animation-name: trailScroll40; }
+@keyframes trailScroll { to { transform: translateX(-60px); } }
+@keyframes trailScroll40 { to { transform: translateX(-40px); } }
+@keyframes trailScroll30 { to { transform: translateX(-30px); } }
+.trail-neonWave svg, .trail-electric svg { filter: drop-shadow(0 0 3px #00e5ff); }
+.trail-warp, .trail-electric, .trail-phoenix, .trail-afterimage { height: 50%; }
+.trail-electric .zap { opacity: 0; animation: zap 0.3s steps(1) infinite; }
+@keyframes zap { 0% { opacity: 1; } 34% { opacity: 0; } }
+.trail-shootingStars .shoot { animation: shoot 1.4s linear infinite; }
+@keyframes shoot { from { transform: translateX(0); opacity: 1; } to { transform: translateX(-140px); opacity: 0; } }
+.trail-phoenix { height: 64%; }
+.trail-phoenix svg { filter: drop-shadow(0 0 5px #ff6d00); }
+.trail-phoenix .phoenix { transform-box: fill-box; transform-origin: 100% 50%; animation: phoenix 0.35s ease-in-out infinite alternate; }
+@keyframes phoenix { to { transform: scaleY(1.18) scaleX(0.96); } }
+.trail-afterimage .echo { animation: echo 1.2s ease-in-out infinite; }
+@keyframes echo { 50% { opacity: 0.25; } }
+/* Drawn decorations */
+.glow-line { filter: drop-shadow(0 0 1.5px #39ff88); }
+.lava-glow { filter: drop-shadow(0 0 2px #ff6d00); animation: lavaPulse 1.4s ease-in-out infinite alternate; }
+@keyframes lavaPulse { to { opacity: 0.6; } }
+.drill-spin { animation: drill 0.25s linear infinite; }
+@keyframes drill { to { transform: translateX(2.5px); } }
+.flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 0.45s ease-in-out infinite alternate; }
+@keyframes flicker { to { transform: scale(1.25, 0.85); opacity: 0.7; } }
+.flame-aura { filter: drop-shadow(0 0 2px #ff6d00); }
+
 /* Emoji particle trails (stars, hearts, music, snow, flowers, dragon fire, supernova) */
 .trail-emoji i { background: none !important; box-shadow: none !important; border: none !important; width: auto; height: auto; margin-top: -9px; font-style: normal; font-size: 13px; line-height: 1; }
 .trail-emoji i::before { content: var(--e1); }
@@ -880,6 +915,7 @@ input[type=text] {
 /* Animations off */
 body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
 body.no-anim .countdown .cd-num { opacity: 1; }
+body.no-anim .trail-electric .zap:first-child { opacity: 1; }
 
 /* ==========================================================================
    RESPONSIVE
