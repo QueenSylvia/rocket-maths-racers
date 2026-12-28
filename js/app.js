@@ -28,6 +28,14 @@
     if (name === 'streak') S.renderStreak();
     if (name === 'stats') S.renderStats();
     if (name === 'settings') S.renderSettings();
+    if (name === 'quests') S.renderQuests();
+    // A Streak Shield was used up while away
+    const D0 = window.Store.account() && window.Store.data;
+    if (D0 && D0.shieldUsed && !D0.shieldUsed.told) {
+      D0.shieldUsed.told = true;
+      window.Store.save();
+      setTimeout(() => toast(`🛡️ A Streak Shield saved your ${D0.streak.current}-day streak!`), 600);
+    }
   }
 
   // ---------------- Modal / toast / confetti ----------------
@@ -259,15 +267,22 @@
     d.points += points;
     d.pointsEarned += points;
 
+    // --- daily quests (rewards are added straight to the balance) ---
+    const quests = window.Quests.record(r, points);
+    quests.completed.forEach((q) => breakdown.push([`📋 Quest: ${window.Quests.text(q)}`, window.Quests.QUEST_POINTS]));
+    if (quests.allDone) breakdown.push(['🎉 All daily quests done!', window.Quests.ALL_DONE_POINTS]);
+    points += quests.points;
+
     d.history.push({
       at: Date.now(), day: window.Store.todayStr(), sub: r.cfg.sub, difficulty: r.cfg.difficulty,
       mode: r.cfg.mode, setting: r.cfg.setting, attempted: r.attempted, correct: r.correct,
-      acc: r.accuracy, avgTime: r.avgTime, duration: r.duration, position: practice ? null : r.position, points
+      acc: r.accuracy, avgTime: r.avgTime, duration: r.duration, position: practice ? null : r.position, points: points - quests.points,
+      bestCombo: r.bestCombo || 0
     });
     if (d.history.length > 100) d.history.splice(0, d.history.length - 100);
     window.Store.save();
 
-    return { points, breakdown, pbs, streak, newUnlocks };
+    return { points, breakdown, pbs, streak, newUnlocks, quests };
   }
 
   function finishRace(r) {
@@ -278,6 +293,22 @@
       if (r.position === 1) { window.Sound.play('win'); confetti(120); }
       else if (r.position <= 3) { window.Sound.play('finish'); confetti(50); }
       else window.Sound.play('finish');
+    }
+    if (reward.quests && reward.quests.allDone) {
+      setTimeout(() => {
+        window.Sound.play('unlock');
+        confetti(160);
+        modal({
+          title: '🎉 All daily quests done!',
+          html: `<div class="reward-burst">💠</div><p>You earned <b>+${window.Quests.ALL_DONE_POINTS} ⭐</b> and a <b>Cosmic Crystal 💠</b>!</p><p>You now have <b>💠 ${D().crystals}</b>. Spend crystals on Cosmic items and Streak Shields.</p>`,
+          buttons: [{ label: 'See the shop 💠', cls: 'btn-blue', action: () => show('quests') }, { label: 'Awesome!', cls: 'btn-green' }]
+        });
+      }, reward.newUnlocks.length ? 4000 : 1400);
+    } else if (reward.quests && reward.quests.completed.length) {
+      setTimeout(() => {
+        window.Sound.play('levelUp');
+        reward.quests.completed.forEach((q) => toast(`📋 Quest complete! ${window.Quests.text(q)} · +${window.Quests.QUEST_POINTS} ⭐`));
+      }, 900);
     }
     if (reward.newUnlocks.length) {
       setTimeout(() => {
@@ -361,6 +392,17 @@
 
     switch (t.dataset.action) {
       case 'star': window.Screens.toggleStar(t.dataset.star); break;
+      case 'buy-perk': window.Screens.buyPerk(t.dataset.perk); break;
+      case 'cosmic-item': window.Sound.play('click'); window.Screens.openCosmic(t.dataset.cslot, t.dataset.cid); break;
+      case 'custom-pic': $('customPicFile').click(); break;
+      case 'custom-emoji': {
+        // Only real emoji (e.g. 🦖, 👩‍🚀, 🇬🇧) are accepted
+        const m = ($('customEmoji').value || '').match(/(\p{Extended_Pictographic}|\p{Regional_Indicator}{2})[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]*/u);
+        const v = m ? m[0].slice(0, 12) : '';
+        if (!v) { toast('Type an emoji first, like 🦖'); break; }
+        window.Screens.setCustomDriver({ emoji: v });
+        break;
+      }
       case 'bundle-buy': window.Screens.bundleBuy(t.dataset.bundleId, t.dataset.bslot, t.dataset.bid); break;
       case 'tryon-buy': window.Screens.tryOnPrompt(); break;
       case 'tryon-discard': window.Sound.play('click'); window.Screens.discardTryOn(); break;
@@ -490,6 +532,25 @@
     // Keep keyboard focus off the number pad so Enter/Space never double-trigger a key.
     bindNumpad();
     $('importFile').addEventListener('change', (e) => { if (e.target.files[0]) importSave(e.target.files[0]); e.target.value = ''; });
+    // "My Own Driver" picture: shrink to a small square so it fits easily in the save.
+    $('customPicFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !/^image\//.test(file.type)) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const size = 96;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const side = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        window.Screens.setCustomDriver({ img: c.toDataURL('image/jpeg', 0.85) });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); toast('Sorry, that picture could not be opened.'); };
+      img.src = url;
+    });
     // Ask the browser to keep our saved data even when the device is low on space.
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
     // Save when the page is hidden or closed, and refresh the streak when it comes back (e.g. the next day).

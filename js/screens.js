@@ -20,6 +20,11 @@
     const s = d.streak.current;
     $('menuStreak').textContent = `🔥 ${s} day streak` + (window.Store.playedToday() ? ' ✔' : '');
     $('menuPoints').textContent = `⭐ ${d.points} points`;
+    $('menuCrystals').textContent = `💠 ${d.crystals || 0}`;
+    const qs = window.Quests.ensure();
+    const qDone = qs.list.filter((q) => q.done).length;
+    $('menuQuestBadge').textContent = qs.allDone ? '✔' : `${qDone}/3`;
+    $('menuQuestBadge').classList.toggle('all-done', qs.allDone);
     const g = goals()[0];
     $('menuGoal').innerHTML = g ? goalPill(g) : '';
     $('menuGoal').hidden = !g;
@@ -37,15 +42,17 @@
       const item = C.slots[slot] && C.slots[slot].find((i) => i.id === id);
       if (!item || d.unlocked[slot].includes(id)) return null;
       const streak = !!item.streak;
-      const have = streak ? d.streak.longest : d.points;
-      const need = streak ? item.streak : item.cost;
-      return { key: w, slot, item, have: Math.min(have, need), need, ready: !streak && d.points >= item.cost, streak, pct: Math.min(100, (have / need) * 100) };
+      const cosmic = !!item.crystals;
+      const have = streak ? d.streak.longest : cosmic ? (d.crystals || 0) : d.points;
+      const need = streak ? item.streak : cosmic ? item.crystals : item.cost;
+      return { key: w, slot, item, have: Math.min(have, need), need, ready: !streak && have >= need, streak, cosmic, pct: Math.min(100, (have / need) * 100) };
     }).filter(Boolean);
   }
 
   function goalText(g) {
     if (g.ready) return '🎉 Ready to unlock!';
     if (g.streak) return `🔥 ${g.have} / ${g.need}-day streak`;
+    if (g.cosmic) return `💠 ${g.have} / ${g.need} crystals · ${g.need - g.have} to go`;
     return `⭐ ${g.have.toLocaleString()} / ${g.need.toLocaleString()} · ${(g.need - g.have).toLocaleString()} to go`;
   }
 
@@ -217,7 +224,13 @@
     return out;
   }
   const buyable = (list) => list.filter((t) => !t.item.streak);
-  const costOf = (list) => buyable(list).reduce((n, t) => n + t.item.cost, 0);
+  const costOf = (list) => buyable(list).reduce((n, t) => n + (t.item.crystals ? 0 : t.item.cost), 0);
+  const crystalCostOf = (list) => buyable(list).reduce((n, t) => n + (t.item.crystals || 0), 0);
+  /** "⭐ 1,200", "💠 5" or "⭐ 1,200 + 💠 5" */
+  const priceText = (pts, cr) => [pts ? `⭐ ${pts.toLocaleString()}` : '', cr ? `💠 ${cr}` : ''].filter(Boolean).join(' + ');
+  const itemPrice = (item) => (item.crystals ? `💠 ${item.crystals}` : `⭐ ${item.cost.toLocaleString()}`);
+  const canAfford = (item) => (item.crystals ? (D().crystals || 0) >= item.crystals : D().points >= item.cost);
+  const spend = (item) => { const d = D(); if (item.crystals) d.crystals -= item.crystals; else d.points -= item.cost; };
 
   /** Save the owned part of the garage rocket. Owned decorations covered only by a tried-on item stay saved. */
   function commit() {
@@ -256,8 +269,8 @@
   function buy(slot, id, quiet) {
     const d = D();
     const item = window.Catalog.get(slot, id);
-    if (owns(slot, id) || item.streak || d.points < item.cost) return false;
-    d.points -= item.cost;
+    if (owns(slot, id) || item.streak || !canAfford(item)) return false;
+    spend(item);
     d.unlocked[slot].push(id);
     d.wishlist = (d.wishlist || []).filter((w) => w !== `${slot}:${id}`);
     ensureDraft();
@@ -277,14 +290,14 @@
     const d = D();
     ensureDraft();
     const C = window.Catalog;
-    $('garagePoints').textContent = `⭐ ${d.points.toLocaleString()}`;
+    $('garagePoints').textContent = `⭐ ${d.points.toLocaleString()} · 💠 ${d.crystals || 0}`;
     $('garagePreview').innerHTML = window.RocketArt.render(draft);
     const decos = C.decoList(draft.decoration).map((id) => C.get('decoration', id).name);
     const tried = triedItems();
     $('garageCaption').innerHTML = `<b>${C.get('colour', draft.colour).name}</b> rocket · ` +
       `${decos.length ? decos.join(' + ') : 'Plain'} · driven by <b>${C.get('driver', draft.driver).name}</b> · ${C.get('trail', draft.trail).name}` +
       (tried.length ? `<span class="trying-note">👀 Trying on ${tried.length} item${tried.length === 1 ? '' : 's'}` +
-        (costOf(tried) ? ` · ⭐ ${costOf(tried).toLocaleString()} to buy` : '') +
+        (priceText(costOf(tried), crystalCostOf(tried)) ? ` · ${priceText(costOf(tried), crystalCostOf(tried))} to buy` : '') +
         ` <button class="btn-small btn-green" data-action="tryon-buy">Buy</button> <button class="btn-small btn-red" data-action="tryon-discard">Discard</button></span>` : '');
     document.querySelectorAll('#garageTabs button').forEach((b) => b.classList.toggle('active', b.dataset.slot === garageSlot));
 
@@ -302,7 +315,8 @@
     if (garageSlot === 'bundle') { renderBundles(); return; }
 
     // Cheapest first, streak rewards at the end
-    const items = C.slots[garageSlot].slice().sort((a, b) => (a.streak ? 1e6 + a.streak : a.cost) - (b.streak ? 1e6 + b.streak : b.cost));
+    const sortKey = (i) => (i.streak ? 2e6 + i.streak : i.crystals ? 1e6 + i.crystals : i.cost);
+    const items = C.slots[garageSlot].slice().sort((a, b) => sortKey(a) - sortKey(b));
     $('itemGrid').className = 'item-grid';
     $('itemGrid').innerHTML = (garageSlot === 'decoration' ? '<p class="grid-tip">✨ Mix and match! Wear one of each kind: a pattern, a sticker, a hat, wings and more. Tap one you\'re wearing to take it off.</p>' : '') +
       items.map((item) => {
@@ -316,7 +330,7 @@
         else if (wearing) badge = `<span class="badge badge-on">${garageSlot === 'decoration' && item.id !== 'none' ? 'Wearing ✔' : 'Equipped'}</span>`;
         else if (st === 'owned') badge = `<span class="badge badge-own">${garageSlot === 'decoration' && item.id !== 'none' ? 'Tap to add' : 'Tap to use'}</span>`;
         else if (st === 'streak') badge = `<span class="badge badge-streak">🔥 ${item.streak}-day streak</span>`;
-        else badge = `<span class="badge ${d.points >= item.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${item.cost.toLocaleString()}</span>`;
+        else badge = `<span class="badge ${canAfford(item) ? 'badge-buy' : 'badge-lock'} ${item.crystals ? 'badge-crystal' : ''}">${itemPrice(item)}</span>`;
         const key = `${garageSlot}:${item.id}`;
         const starred = (d.wishlist || []).includes(key);
         const star = st === 'owned' ? '' :
@@ -348,11 +362,16 @@
     const item = C.get(slot, id);
     const st = itemStatus(slot, item);
     ensureDraft();
-    if (st === 'owned') { window.Sound.play('click'); wear(slot, id); return; }
+    if (st === 'owned') {
+      window.Sound.play('click');
+      if (item.custom && (isOn(draft, slot, id) || !d.customDriver)) { if (!isOn(draft, slot, id)) wear(slot, id); customDriverPrompt(); return; }
+      wear(slot, id); return;
+    }
 
     const trying = isOn(draft, slot, id);
     const tier = C.tierOf(item);
-    const short = item.cost - d.points;
+    const cosmic = !!item.crystals;
+    const short = cosmic ? item.crystals - (d.crystals || 0) : item.cost - d.points;
     const tryBtn = trying
       ? { label: '↩️ Take off', cls: 'btn-grey', action: () => { window.Sound.play('click'); takeOff(slot, id); } }
       : { label: '👀 Try on', cls: 'btn-blue', action: () => { window.Sound.play('click'); wear(slot, id); window.App.toast(`👀 Trying on ${item.name}`); } };
@@ -361,12 +380,16 @@
       text = `<p>This is a special streak reward! Reach a <b>${item.streak}-day streak</b> to unlock it.</p><p>Your longest streak so far: <b>${d.streak.longest}</b> day${d.streak.longest === 1 ? '' : 's'}.</p>`;
       buttons = [{ label: 'Not now', cls: 'btn-grey' }, tryBtn];
     } else if (short > 0) {
-      text = `<p>This costs <b>⭐ ${item.cost.toLocaleString()}</b>. You need <b>${short.toLocaleString()}</b> more points. Race to earn more!</p>`;
+      text = cosmic
+        ? `<p>This Cosmic item costs <b>💠 ${item.crystals}</b> Cosmic Crystals. You have <b>💠 ${d.crystals || 0}</b>.</p><p>Finish all 3 📋 daily quests to earn a crystal each day!</p>`
+        : `<p>This costs <b>⭐ ${item.cost.toLocaleString()}</b>. You need <b>${short.toLocaleString()}</b> more points. Race to earn more!</p>`;
       buttons = [{ label: 'Not now', cls: 'btn-grey' }, tryBtn];
     } else {
-      text = `<p>This costs <b>⭐ ${item.cost.toLocaleString()}</b>. You have <b>⭐ ${d.points.toLocaleString()}</b>.</p>`;
+      text = cosmic
+        ? `<p>This Cosmic item costs <b>💠 ${item.crystals}</b>. You have <b>💠 ${d.crystals || 0}</b>.</p>`
+        : `<p>This costs <b>⭐ ${item.cost.toLocaleString()}</b>. You have <b>⭐ ${d.points.toLocaleString()}</b>.</p>`;
       buttons = [{ label: 'Not now', cls: 'btn-grey' }, tryBtn,
-        { label: `Unlock for ⭐ ${item.cost.toLocaleString()}`, cls: 'btn-green', action: () => { buy(slot, id); renderGarage(); renderMenu(); } }];
+        { label: `Unlock for ${itemPrice(item)}`, cls: 'btn-green', action: () => { buy(slot, id); renderGarage(); renderMenu(); if (item.custom) customDriverPrompt(); } }];
     }
     if (short > 0 && st !== 'streak') {
       window.Sound.play('error');
@@ -400,10 +423,10 @@
   function buyTryOn() {
     const d = D();
     const tried = triedItems();
-    const cost = costOf(tried);
-    if (d.points < cost) return false;
+    const cost = costOf(tried), ccost = crystalCostOf(tried);
+    if (d.points < cost || (d.crystals || 0) < ccost) return false;
     buyable(tried).forEach((t) => {
-      d.points -= t.item.cost;
+      spend(t.item);
       d.unlocked[t.slot].push(t.item.id);
       d.wishlist = (d.wishlist || []).filter((w) => w !== `${t.slot}:${t.item.id}`);
     });
@@ -413,7 +436,7 @@
       else draft[t.slot] = d.rocket[t.slot];
     });
     commit();
-    const best = buyable(tried).map((t) => t.item).sort((a, b) => b.cost - a.cost)[0];
+    const best = buyable(tried).map((t) => t.item).sort((a, b) => (b.crystals ? 1e9 : b.cost) - (a.crystals ? 1e9 : a.cost))[0];
     if (best) unlockFx(best);
     window.App.toast(`🎉 Unlocked ${buyable(tried).length} item${buyable(tried).length === 1 ? '' : 's'}!`);
     return true;
@@ -425,22 +448,24 @@
     const C = window.Catalog;
     const tried = triedItems();
     if (!tried.length) return false;
-    const cost = costOf(tried);
-    const canBuy = d.points >= cost;
+    const cost = costOf(tried), ccost = crystalCostOf(tried);
+    const canBuy = d.points >= cost && (d.crystals || 0) >= ccost;
+    const total = priceText(cost, ccost);
+    const short = priceText(Math.max(0, cost - d.points), Math.max(0, ccost - (d.crystals || 0)));
     const streakOnes = tried.filter((t) => t.item.streak);
     window.App.modal({
       title: `👀 You're trying on ${tried.length} item${tried.length === 1 ? '' : 's'}`,
       html: `<div class="modal-rocket">${window.RocketArt.render(draft)}</div>` +
         `<ul class="tryon-list">${tried.map((t) => `<li><span class="tier-tag tier-${C.tierOf(t.item).id}">${C.tierOf(t.item).name}</span> <b>${t.item.name}</b> <small>${C.slotNames[t.slot]}</small>` +
-          `<span class="tryon-price">${t.item.streak ? `🔥 ${t.item.streak}-day streak` : '⭐ ' + t.item.cost.toLocaleString()}</span></li>`).join('')}</ul>` +
-        (cost ? `<p>Total: <b>⭐ ${cost.toLocaleString()}</b> · You have <b>⭐ ${d.points.toLocaleString()}</b></p>` : '') +
+          `<span class="tryon-price">${t.item.streak ? `🔥 ${t.item.streak}-day streak` : itemPrice(t.item)}</span></li>`).join('')}</ul>` +
+        (total ? `<p>Total: <b>${total}</b> · You have <b>${priceText(d.points, ccost ? (d.crystals || 0) : 0) || '⭐ 0'}</b></p>` : '') +
         (streakOnes.length ? '<p><small>🔥 Streak rewards can\'t be bought, so they will come off.</small></p>' : '') +
-        (!canBuy ? `<p>You need <b>${(cost - d.points).toLocaleString()}</b> more points to buy them all.</p>` : ''),
+        (!canBuy ? `<p>You need <b>${short}</b> more to buy them all.</p>` : ''),
       buttons: [
         { label: '🗑️ Discard', cls: 'btn-red', action: () => { window.Sound.play('click'); discardTryOn(); if (then) then(); } },
-        cost && canBuy
-          ? { label: `Buy all for ⭐ ${cost.toLocaleString()}`, cls: 'btn-green', action: () => { buyTryOn(); draft = null; renderMenu(); if (then) then(); else renderGarage(); } }
-          : cost ? { label: `Need ⭐ ${(cost - d.points).toLocaleString()} more`, cls: 'btn-grey', disabled: true }
+        total && canBuy
+          ? { label: `Buy all for ${total}`, cls: 'btn-green', action: () => { buyTryOn(); draft = null; renderMenu(); if (then) then(); else renderGarage(); } }
+          : total ? { label: `Need ${short} more`, cls: 'btn-grey', disabled: true }
           : { label: 'Keep looking', cls: 'btn-grey' }
       ]
     });
@@ -464,7 +489,7 @@
       for (const item of C.slots[slot]) {
         total++;
         if (d.unlocked[slot].includes(item.id)) { owned++; continue; }
-        if (item.streak) continue;
+        if (item.streak || item.crystals) continue;
         if (item.cost <= d.points) affordable++;
         else if (!goal || item.cost < goal.item.cost) goal = { slot, item };
       }
@@ -488,6 +513,107 @@
       html += '<p class="can-afford">🌟 WOW! You own every item you can buy!</p>';
     }
     $('garageGoal').innerHTML = html;
+  }
+
+  // ---------------- MY OWN DRIVER ----------------
+  /** Choose a picture (or an emoji) for the "My Own Driver" pilot. Pictures stay on this device. */
+  function customDriverPrompt() {
+    const d = D();
+    const r = Object.assign(clone(draft || d.rocket), { driver: 'custom' });
+    window.App.modal({
+      title: '📸 My Own Driver',
+      html: `<div class="modal-rocket">${window.RocketArt.render(r)}</div>` +
+        '<p>Pick a picture for your pilot, or type any emoji!</p>' +
+        '<p><button class="btn-small btn-blue" data-action="custom-pic">🖼️ Choose a picture</button></p>' +
+        '<div class="emoji-row"><input type="text" id="customEmoji" maxlength="8" placeholder="🦖" aria-label="Emoji for your driver">' +
+        '<button class="btn-small btn-green" data-action="custom-emoji">Use emoji</button></div>' +
+        '<p class="small-note">Your picture only stays on this device.</p>',
+      buttons: [{ label: 'Done ✔', cls: 'btn-green' }]
+    });
+  }
+
+  function setCustomDriver(value) {
+    const d = D();
+    d.customDriver = value;
+    window.Store.save();
+    renderGarage();
+    popPreview();
+    customDriverPrompt();
+  }
+
+  // ---------------- DAILY QUESTS ----------------
+  function questCard(q) {
+    const pct = Math.min(100, (q.progress / q.target) * 100);
+    const count = q.target > 1 ? `${Math.min(q.progress, q.target).toLocaleString()} / ${q.target.toLocaleString()}` : (q.done ? 'Done!' : 'Not yet');
+    return `<div class="quest ${q.done ? 'done' : ''}"><span class="quest-icon">${q.done ? '✅' : window.Quests.icon(q)}</span>` +
+      `<div class="quest-body"><b>${window.Quests.text(q)}</b><span class="bar"><i style="width:${pct}%"></i></span><small>${count}</small></div>` +
+      `<span class="quest-reward">${q.done ? '✔' : '+' + window.Quests.QUEST_POINTS + ' ⭐'}</span></div>`;
+  }
+
+  function renderQuests() {
+    const d = D();
+    const Q = window.Quests;
+    const qs = Q.ensure();
+    const done = qs.list.filter((q) => q.done).length;
+    $('questsTimer').textContent = `New quests in ${Q.timeLeft()}`;
+    $('questsCrystals').textContent = `💠 ${d.crystals || 0}`;
+    $('questList').innerHTML = qs.list.map(questCard).join('') +
+      `<div class="quest quest-bonus ${qs.allDone ? 'done' : ''}"><span class="quest-icon">${qs.allDone ? '🎉' : '🎁'}</span>` +
+      `<div class="quest-body"><b>${qs.allDone ? 'All quests done! See you tomorrow!' : 'Finish all 3 quests'}</b>` +
+      `<span class="bar"><i style="width:${(done / 3) * 100}%"></i></span><small>${done} / 3 quests</small></div>` +
+      `<span class="quest-reward">${qs.allDone ? '✔' : `+${Q.ALL_DONE_POINTS} ⭐<br>+${Q.ALL_DONE_CRYSTALS} 💠`}</span></div>`;
+
+    // Crystal shop: perks, then Cosmic cosmetics (bought in the garage so they can be tried on)
+    const C = window.Catalog;
+    const perks = C.perks.map((p) => {
+      const have = d.shields || 0;
+      const full = have >= p.max;
+      const can = !full && (d.crystals || 0) >= p.crystals;
+      return `<div class="perk"><span class="perk-icon">${p.icon}</span><div class="quest-body"><b>${p.name}</b><small>${p.desc}</small><small>You have <b>${have}</b> / ${p.max}</small></div>` +
+        `<button class="btn-small ${can ? 'btn-green' : 'btn-grey'}" data-action="buy-perk" data-perk="${p.id}" ${can ? '' : 'disabled'}>${full ? 'Full' : '💠 ' + p.crystals}</button></div>`;
+    }).join('');
+    const cosmic = [];
+    for (const slot of Object.keys(C.slots)) C.slots[slot].filter((i) => i.crystals).forEach((item) => cosmic.push({ slot, item }));
+    cosmic.sort((a, b) => a.item.crystals - b.item.crystals);
+    const base = clone(d.rocket);
+    $('crystalShop').innerHTML = perks + '<h4 class="goals-title">🌌 Cosmic items</h4><div class="item-grid cosmic-grid">' +
+      cosmic.map(({ slot, item }) => {
+        const own = owns(slot, item.id);
+        return `<button class="item tier-cosmic ${own ? 'owned' : 'locked'}" data-action="cosmic-item" data-cslot="${slot}" data-cid="${item.id}">` +
+          `<span class="tier-tag tier-cosmic">Cosmic</span>` +
+          `<div class="item-preview">${window.RocketArt.render(withItem(base, slot, item.id), { flame: false, trail: slot === 'trail' })}</div>` +
+          `<span class="item-name">${own ? '' : '🔒 '}${item.name}</span>` +
+          (own ? '<span class="badge badge-own">✔ Owned</span>' : `<span class="badge badge-crystal ${(d.crystals || 0) >= item.crystals ? 'badge-buy' : 'badge-lock'}">💠 ${item.crystals}</span>`) +
+          `</button>`;
+      }).join('') + '</div>';
+  }
+
+  function buyPerk(id) {
+    const d = D();
+    const p = window.Catalog.perks.find((x) => x.id === id);
+    if (!p || (d.shields || 0) >= p.max || (d.crystals || 0) < p.crystals) return;
+    window.App.modal({
+      title: `${p.icon} ${p.name}`,
+      html: `<p>${p.desc}</p><p>This costs <b>💠 ${p.crystals}</b>. You have <b>💠 ${d.crystals}</b>.</p>`,
+      buttons: [{ label: 'Not now', cls: 'btn-grey' }, { label: `Buy for 💠 ${p.crystals}`, cls: 'btn-green', action: () => {
+        d.crystals -= p.crystals;
+        d.shields = (d.shields || 0) + 1;
+        window.Store.save();
+        window.Sound.play('unlock');
+        window.App.confetti(60);
+        window.App.toast('🛡️ Streak Shield ready! Your streak is protected.');
+        renderQuests();
+      } }]
+    });
+  }
+
+  /** Open a Cosmic item in the garage, where it can be tried on or bought. */
+  function openCosmic(slot, id) {
+    window.App.show('garage');
+    renderGarage(slot);
+    const el = document.querySelector(`#itemGrid [data-item="${id}"]`);
+    if (el) el.scrollIntoView({ block: 'center' });
+    if (!owns(slot, id)) garageClick(id);
   }
 
   // ---------------- BUNDLES ----------------
@@ -786,7 +912,8 @@
 
   window.Screens = {
     renderMenu, renderResults, renderGarage, garageClick, toggleStar, openGoal, goals,
-    openBundle, bundleBuy, leaveGarage, tryOnPrompt, discardTryOn, renderStreak, moveCalendar, renderStats, renderSettings,
+    openBundle, bundleBuy, leaveGarage, tryOnPrompt, discardTryOn,
+    renderQuests, buyPerk, openCosmic, customDriverPrompt, setCustomDriver, renderStreak, moveCalendar, renderStats, renderSettings,
     fmtDuration
   };
 })();

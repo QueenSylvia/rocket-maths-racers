@@ -59,7 +59,11 @@
     // Streak rewards
     { id: 'comet', name: 'Comet Silver', gradient: ['#ffffff', '#c9d6ff', '#8e9eab'], accent: '#5ee7ff', streak: 3 },
     { id: 'nebula', name: 'Nebula', gradient: ['#7f00ff', '#e100ff', '#00f5d4', '#7f00ff'], accent: '#00f5d4', streak: 14, anim: true },
-    { id: 'legend', name: 'Cosmic Legend', gradient: ['#000428', '#ffd700', '#ff00cc', '#000428'], accent: '#ffd700', streak: 30, anim: true, glow: '#ffd700' }
+    { id: 'legend', name: 'Cosmic Legend', gradient: ['#000428', '#ffd700', '#ff00cc', '#000428'], accent: '#ffd700', streak: 30, anim: true, glow: '#ffd700' },
+    // Cosmic — bought with 💠 Cosmic Crystals from daily quests
+    { id: 'prism', name: 'Prism Shift', gradient: ['#ff6ec7', '#7afcff', '#feff9c', '#b28dff', '#7afcff', '#ff6ec7'], accent: '#ffffff', crystals: 7, anim: true, glow: '#f0d9ff' },
+    { id: 'starlight', name: 'Starlight', gradient: ['#0b1d51', '#3c4fe0', '#a5b4ff', '#0b1d51'], accent: '#fff59d', crystals: 5, anim: true, glow: '#c5d0ff' },
+    { id: 'eclipse', name: 'Solar Eclipse', gradient: ['#120000', '#3d0c02', '#ff9100', '#ffe259', '#120000'], accent: '#ffb300', crystals: 6, anim: true, glow: '#ffb74d' }
   ];
 
   const decorations = [
@@ -90,7 +94,9 @@
     { id: 'dragonWings', name: 'Dragon Wings', icon: '🐉', cost: 8000, layer: 'wings' },
     { id: 'aura', name: 'Sparkle Aura', icon: '✨', cost: 12500, layer: 'aura' },
     { id: 'medal', name: 'Gold Medal', icon: '🏅', streak: 7, layer: 'sticker' },
-    { id: 'crown', name: 'Royal Crown', icon: '👑', streak: 30, layer: 'head' }
+    { id: 'crown', name: 'Royal Crown', icon: '👑', streak: 30, layer: 'head' },
+    { id: 'orbitRings', name: 'Orbit Rings', icon: '🪐', crystals: 6, layer: 'orbit' },
+    { id: 'rainbowAura', name: 'Rainbow Aura', icon: '🌈', crystals: 8, layer: 'aura' }
   ];
 
   const drivers = [
@@ -126,7 +132,9 @@
     { id: 'mermaid', name: 'Mermaid', emoji: '🧜‍♀️', cost: 8000 },
     { id: 'genie', name: 'Genie', emoji: '🧞', cost: 10000 },
     { id: 'invader', name: 'Pixel Alien', emoji: '👾', cost: 15000 },
-    { id: 'dragon', name: 'Star Dragon', emoji: '🐲', streak: 14 }
+    { id: 'dragon', name: 'Star Dragon', emoji: '🐲', streak: 14 },
+    { id: 'peacock', name: 'Peacock Pilot', emoji: '🦚', crystals: 5 },
+    { id: 'custom', name: 'My Own Driver', emoji: '📸', crystals: 12, custom: true }
   ];
 
   // emoji: particles drawn as emoji. Other trails are drawn with CSS (see .trail-* styles).
@@ -151,7 +159,9 @@
     { id: 'aurora', name: 'Aurora Lights', icon: '🌠', cost: 6000 },
     { id: 'dragonFire', name: 'Dragon Fire', icon: '🐉', cost: 10000, emoji: ['🔥', '🔥'] },
     { id: 'supernova', name: 'Supernova Blast', icon: '💥', cost: 20000, emoji: ['✨', '💫'] },
-    { id: 'cometTail', name: 'Comet Tail', icon: '☄️', streak: 7 }
+    { id: 'cometTail', name: 'Comet Tail', icon: '☄️', streak: 7 },
+    { id: 'confettiTrain', name: 'Confetti Train', emoji: ['🚃', '🎊'], crystals: 5 },
+    { id: 'crystalShards', name: 'Crystal Shards', emoji: ['💠', '💎'], crystals: 6 }
   ];
 
   const TIERS = [
@@ -161,6 +171,7 @@
     { id: 'legendary', name: 'Legendary', max: Infinity }
   ];
   function tierOf(item) {
+    if (item.crystals) return { id: 'cosmic', name: 'Cosmic' };
     if (item.streak) return { id: 'streak', name: 'Streak reward' };
     return TIERS.find((t) => item.cost <= t.max);
   }
@@ -177,6 +188,12 @@
     'Hugo', 'Ivy', 'Noah', 'Aria', 'Eli', 'Maya', 'Arlo', 'Freya', 'Kofi', 'Mei', 'Ezra', 'Lola', 'Yusuf'];
   const titles = ['Captain', 'Zippy', 'Astro', 'Rocket', 'Blaze', 'Star', 'Orbit', 'Cosmo', 'Meteor', 'Galaxy',
     'Twinkle', 'Jet', 'Turbo', 'Comet', 'Nebula', 'Sparky', 'Lunar', 'Solar', 'Zoom', 'Pilot'];
+
+  /** Perks bought with Cosmic Crystals. */
+  const perks = [
+    { id: 'shield', name: 'Streak Shield', icon: '🛡️', crystals: 3, max: 2,
+      desc: 'Keeps your daily streak safe if you miss a day. It is used up automatically.' }
+  ];
 
   function byId(list, id) { return list.find((x) => x.id === id) || list[0]; }
 
@@ -217,12 +234,12 @@
 
   window.Catalog = {
     colours, decorations, drivers, trails, milestones, firstNames, titles, tierOf,
-    bundles, decoList, decoClash, addDeco,
+    bundles, decoList, decoClash, addDeco, perks,
     slots: { colour: colours, decoration: decorations, driver: drivers, trail: trails },
     slotNames: { colour: 'Colour', decoration: 'Decoration', driver: 'Driver', trail: 'Trail' },
     get(slot, id) { return byId(this.slots[slot], id); },
     randomRocket() {
-      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const pick = (arr) => { arr = arr.filter((i) => !i.crystals); return arr[Math.floor(Math.random() * arr.length)]; };
       return {
         colour: pick(colours).id,
         decoration: [pick(decorations).id],

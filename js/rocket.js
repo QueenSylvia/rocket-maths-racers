@@ -127,11 +127,32 @@
                `<circle cx="66" cy="9" r="2.5" fill="#ffd23f"/>`;
       case 'halo':
         return `<ellipse cx="66" cy="8" rx="12" ry="3.5" fill="none" stroke="#fff59d" stroke-width="3" class="halo"/>`;
+      case 'orbitRings':
+        return `<g class="orbit"><ellipse cx="58" cy="34" rx="62" ry="11" transform="rotate(-10 58 34)" fill="none" stroke="#ffd23f" stroke-width="2.5" opacity=".85"/>` +
+               `<ellipse cx="58" cy="34" rx="54" ry="8" transform="rotate(-10 58 34)" fill="none" stroke="#7afcff" stroke-width="1.5" opacity=".7"/>` +
+               `<circle cx="2" cy="44" r="4" fill="#ff70a6"/><circle cx="116" cy="22" r="3.2" fill="#7afcff"/><circle cx="96" cy="47" r="2.4" fill="#fff59d"/></g>`;
+      case 'rainbowAura':
+        return [[0, 8, 5, '#ff4d4d'], [112, 4, 5.5, '#ffd23f'], [118, 58, 4.5, '#7ed957'], [28, 66, 4, '#3fa9ff'], [86, 66, 5, '#9b5de5'], [50, 0, 3.5, '#ff70a6'], [-6, 52, 4, '#00e5ff'], [100, 30, 2.5, '#ffffff']]
+          .map(([x, y, r, c], i) => `<path d="${starPath(x, y, r)}" fill="${c}" class="twinkle" style="animation-delay:${i * -0.25}s"/>`).join('') +
+          `<ellipse cx="58" cy="34" rx="64" ry="34" fill="none" stroke="url(#rainbowGlow)" stroke-width="3" opacity=".45" class="halo"/>`;
       case 'aura':
         return [[2, 8, 4], [110, 6, 5], [116, 60, 4], [30, 66, 3.5], [84, 64, 4.5], [52, 2, 3], [-4, 54, 3]]
           .map(([x, y, r], i) => `<path d="${starPath(x, y, r)}" fill="${i % 2 ? '#fff59d' : '#ffffff'}" class="twinkle" style="animation-delay:${i * -0.3}s"/>`).join('');
       default: return '';
     }
+  }
+
+  /** The driver in the window. "My Own Driver" shows the player's picture or chosen emoji. */
+  function driverArt(driver, rocket, id) {
+    if (driver.custom) {
+      const c = rocket.custom !== undefined ? rocket.custom : (window.Store && window.Store.data && window.Store.data.customDriver);
+      if (c && c.img && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.img)) {
+        return `<clipPath id="${id}w"><circle cx="66" cy="34" r="10"/></clipPath>` +
+          `<image href="${c.img}" x="56" y="24" width="20" height="20" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}w)"/>`;
+      }
+      if (c && c.emoji) return emoji(String(c.emoji).replace(/[<>&"']/g, '').slice(0, 12), 66, 35, 14);
+    }
+    return emoji(driver.emoji, 66, 35, 14);
   }
 
   /**
@@ -151,6 +172,8 @@
     // Decorations stack in a fixed order so the right things sit on top of each other.
     const decos = C.decoList(rocket.decoration);
     const layerOf = (d) => C.get('decoration', d).layer;
+    const rainbowDef = decos.includes('rainbowAura')
+      ? '<linearGradient id="rainbowGlow" x1="0" x2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#7ed957"/><stop offset=".75" stop-color="#3fa9ff"/><stop offset="1" stop-color="#9b5de5"/></linearGradient>' : '';
     const on = (...layers) => decos.filter((d) => layers.includes(layerOf(d)));
     const each = (list, fn) => list.map((d) => fn(d, accent)).join('');
     const flame = opts.flame === false ? '' :
@@ -158,7 +181,7 @@
 
     const svg =
       `<svg class="rocket-svg" viewBox="-8 0 130 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
-      `<defs>${defs}</defs>` +
+      `<defs>${defs}${rainbowDef}</defs>` +
       flame +
       each(on('wings', 'head'), accessoryBack) +
       // fins
@@ -176,10 +199,10 @@
       `<path d="${BODY}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>` +
       // window + driver
       `<circle cx="66" cy="34" r="11.5" fill="#d6f4ff" stroke="${accent}" stroke-width="3"/>` +
-      emoji(driver.emoji, 66, 35, 14) +
+      driverArt(driver, rocket, id) +
       `<path d="M59 29 Q62 25 67 25" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>` +
       each(on('boosters'), accessoryFront) + each(on('head'), accessoryFront) +
-      each(on('nose'), accessoryFront) + each(on('aura'), accessoryFront) +
+      each(on('nose'), accessoryFront) + each(on('orbit'), accessoryFront) + each(on('aura'), accessoryFront) +
       `</svg>`;
 
     let trail = '';

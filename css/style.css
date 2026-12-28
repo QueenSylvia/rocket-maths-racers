@@ -142,7 +142,7 @@ small { font-size: 0.75em; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 10px 0 #b04f00, 0 0 30px rgba(255, 190, 40, 0.45); } 50% { box-shadow: 0 10px 0 #b04f00, 0 0 60px rgba(255, 190, 40, 0.85); } }
 @keyframes wiggle { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg) translateY(-4px); } }
 
-.menu-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .menu-tile {
   display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px;
   border: none; border-radius: 24px; box-shadow: var(--shadow); font-size: 20px; font-weight: 600;
@@ -156,6 +156,9 @@ small { font-size: 0.75em; }
 .tile-streak { background: linear-gradient(160deg, #ff9f43, #ee4a2a); }
 .tile-stats { background: linear-gradient(160deg, #c18bff, #7b3fe0); }
 .tile-settings { background: linear-gradient(160deg, #ff8ac2, #d13d8a); }
+.tile-quests { background: linear-gradient(160deg, #5ee7ff, #3a63d8); position: relative; }
+.tile-badge { position: absolute; top: 8px; right: 10px; padding: 2px 9px; border-radius: 99px; background: #fff; color: #23164f; font-size: 14px; font-weight: 800; }
+.tile-badge.all-done { background: var(--green); color: #053b1b; }
 
 .float { animation: float 3s ease-in-out infinite; }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
@@ -673,6 +676,28 @@ small { font-size: 0.75em; }
 .goal-label { font-size: 14px; color: var(--muted); }
 .goal-info small { color: var(--muted); }
 
+/* Daily quests & Cosmic Crystals */
+.chip-crystal { background: linear-gradient(135deg, #5ee7ff, #b388ff); color: #1b0b4a; font-weight: 800; }
+.quests-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.quests-timer { margin: 0 0 10px; color: var(--muted); font-weight: 700; }
+.quest-list { display: flex; flex-direction: column; gap: 10px; }
+.quest, .perk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); border: 2px solid var(--panel-border); }
+.quest.done { border-color: var(--green); background: rgba(76, 217, 123, 0.14); }
+.quest-icon, .perk-icon { font-size: 30px; flex: none; }
+.quest-body { flex: 1; display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.quest-body small { color: var(--muted); }
+.quest-reward { flex: none; font-weight: 800; text-align: right; color: var(--yellow); }
+.quest.done .quest-reward { color: #8cf5a8; font-size: 22px; }
+.quest-bonus { background: linear-gradient(135deg, rgba(94, 231, 255, 0.16), rgba(179, 136, 255, 0.2)); border-color: rgba(179, 136, 255, 0.6); }
+.perk { margin-bottom: 12px; }
+.cosmic-grid { margin-top: 8px; }
+.tier-tag.tier-cosmic { background: linear-gradient(90deg, #5ee7ff, #b388ff, #ff8ac2, #5ee7ff); background-size: 200% 100%; color: #1b0b4a; animation: shine 2.5s linear infinite; }
+.item.tier-cosmic { background: linear-gradient(180deg, rgba(94, 231, 255, 0.22), rgba(179, 136, 255, 0.18)); box-shadow: inset 0 0 0 2px rgba(179, 136, 255, 0.7), 0 0 16px rgba(94, 231, 255, 0.3); }
+.badge-crystal.badge-buy { background: linear-gradient(135deg, #5ee7ff, #b388ff); color: #1b0b4a; }
+.emoji-row { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; }
+.emoji-row input { width: 90px; font-size: 26px; text-align: center; }
+@media (max-width: 860px) { .quests-layout { grid-template-columns: 1fr; } }
+
 /* Try-on and bundles */
 .btn-disabled, .btn-small:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; filter: none !important; }
 .item.trying { box-shadow: inset 0 0 0 3px #5ee7ff, 0 0 14px rgba(94, 231, 255, 0.5); }
@@ -875,7 +900,6 @@ body.no-anim .countdown .cd-num { opacity: 1; }
   :root { --rw: 54px; }
   body { font-size: 17px; }
   .menu-grid { grid-template-columns: repeat(2, 1fr); }
-  .menu-tile:last-child { grid-column: span 2; }
   .mode-grid, .results-extra, .stats-layout, .settings-layout { grid-template-columns: 1fr; }
   .player-rocket { width: 150px; }
   .player-info { align-items: center; }

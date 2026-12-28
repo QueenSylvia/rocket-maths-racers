@@ -46,6 +46,11 @@
       bests: {},      // personal bests per race configuration
       history: [],    // recent races & practice sessions
       wishlist: [],   // starred garage goals, as "slot:id"
+      crystals: 0,        // 💠 Cosmic Crystals (from finishing all daily quests)
+      crystalsEarned: 0,
+      shields: 0,         // 🛡️ Streak Shields owned
+      quests: null,       // today's daily quests { day, list, allDone }
+      customDriver: null, // "My Own Driver": { img: small picture data URL } or { emoji }
       pace: 1,        // player's typical answer time relative to expected time
       accEst: 0.8,    // running accuracy estimate (used to balance bots)
       settings: { sfxVol: 0.8, musicVol: 0.45, sfxOn: true, musicOn: true, animations: true },
@@ -98,7 +103,7 @@
       if (C.decorations.some((i) => i.id === id) && d.unlocked.decoration.includes(id)) decos = C.addDeco(decos, id);
     });
     d.rocket.decoration = decos;
-    for (const k of ['points', 'pointsEarned', 'pace', 'accEst']) {
+    for (const k of ['points', 'pointsEarned', 'pace', 'accEst', 'crystals', 'crystalsEarned', 'shields']) {
       if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = def[k];
     }
     if (!Array.isArray(d.history)) d.history = [];
@@ -214,12 +219,22 @@
       this.refreshStreak();
     },
 
-    /** If the player missed a day, the current streak drops to 0 (longest is kept). */
+    /**
+     * If the player missed a day, the current streak drops to 0 (longest is kept),
+     * unless they own enough 🛡️ Streak Shields to cover the missed days.
+     */
     refreshStreak() {
       const s = this.data.streak;
       if (s.lastDay) {
         const diff = dayDiff(s.lastDay, todayStr());
-        if (diff > 1) s.current = 0;
+        const missed = diff - 1;
+        if (missed > 0 && s.current > 0 && (this.data.shields || 0) >= missed) {
+          this.data.shields -= missed;
+          const now = new Date();
+          s.lastDay = todayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+          this.data.shieldUsed = { day: todayStr(), count: missed };
+          this.save();
+        } else if (diff > 1) s.current = 0;
       }
     },
 

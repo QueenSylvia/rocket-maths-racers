@@ -27,6 +27,8 @@ Then visit http://localhost:8765. It also works on GitHub Pages, Netlify or simi
 - **Results**: podium, place, accuracy, times, points breakdown and personal-best comparisons.
 - **Rocket Garage**: 129 items across colours (solid, two-tone, striped, glowing and animated swirls), decorations (stickers, animal ears, unicorn horn, propeller, halo, dragon wings and more), drivers and trails. Items are grouped into Common, Rare, Epic and Legendary tiers: Common items take 1–2 races, Rare 3–7, Epic 10–20 and Legendary 30–90 races (up to 25,000 points), and the garage shows a "next goal" progress bar. Players can star up to 6 items as goals: they show with progress bars in the garage, on the main menu and after every race, and light up when they can be unlocked. Decorations stack, one of each kind (pattern, sticker, face, hat/ears, wings, boosters, nose, aura); items that would cover each other swap out. Any item can be tried on before buying, and leaving the garage while trying things on asks to buy them all or discard. A Bundles tab has 10 themed sets (Galaxy Explorer, Fire Blaster, Enchanted Forest and more): buy pieces one at a time or the whole set for the total cost of what's left. Everything is unlocked with points earned by playing (never real money), plus exclusive streak rewards.
 - **Daily streak**: calendar, longest streak, and milestone rewards at 3, 7, 14 and 30 days (based on local calendar dates).
+- **Daily quests**: 3 new quests every day after midnight, such as finish races, win, answer faster than usual, hit an accuracy target, get answers right in a row, or play a certain mode or kind of maths. Targets come from the player's own recent games, so they are doable but a small stretch. Each quest gives 75 ⭐; finishing all 3 gives 200 ⭐ and a 💠 Cosmic Crystal.
+- **Cosmic Crystals 💠**: spent in the Crystal Shop on 🛡️ Streak Shields (protect the streak for a missed day, hold up to 2) and 10 Cosmic items (5–12 💠): animated colours, Orbit Rings, Rainbow Aura, Confetti Train and Crystal Shards trails, a Peacock Pilot and "My Own Driver", which uses the player's own picture or any emoji (the picture stays on the device).
 - **Stats**: totals, accuracy and speed charts, most-practised skills, AUTO skill levels and personal bests.
 - **Settings**: separate sound-effect and music controls (all audio is synthesised with Web Audio), an animations toggle, player name, a saved-progress summary, and a reset with a two-step confirmation.
 
@@ -50,5 +52,6 @@ Every commit is stamped with a new version by `.githooks/pre-commit`, which runs
 | `js/adaptive.js` | AUTO difficulty model |
 | `js/starfield.js` | Animated background |
 | `js/race.js` | Race engine, bots, timers |
+| `js/quests.js` | Daily quests: personalised targets, progress and rewards |
 | `js/screens.js` | Menu, results, garage, streak, stats, settings |
 | `js/app.js` | Navigation, setup, rewards, helpers |
