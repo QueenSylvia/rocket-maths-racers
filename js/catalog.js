@@ -300,6 +300,13 @@
     { id: 'wizard', name: 'Wizard Academy', icon: '🧙', items: [['colour', 'grape'], ['decoration', 'starBadge'], ['decoration', 'wizardHat'], ['driver', 'owl'], ['trail', 'shootingStars']] },
     { id: 'fairy', name: 'Fairy Garden', icon: '🧚', items: [['colour', 'lavender'], ['decoration', 'rainbowStripe'], ['decoration', 'fairyWings'], ['decoration', 'cuteSmile'], ['driver', 'butterfly'], ['trail', 'butterflies']] },
     { id: 'princess', name: 'Royal Princess', icon: '👸', items: [['colour', 'roseGold'], ['decoration', 'heartPattern'], ['decoration', 'tiara'], ['decoration', 'starBadge'], ['driver', 'princess'], ['trail', 'glitter']] },
+    // Cosmic bundles: a mix of 💠 Cosmic items and ⭐ items
+    { id: 'prismParty', name: 'Prism Party', icon: '🪩', items: [['colour', 'prism'], ['decoration', 'music'], ['decoration', 'rainbowAura'], ['driver', 'peacock'], ['trail', 'confettiTrain']] },
+    { id: 'orbit', name: 'Orbit Explorer', icon: '🪐', items: [['colour', 'galaxy'], ['decoration', 'stars'], ['decoration', 'antenna'], ['decoration', 'orbitRings'], ['driver', 'alien'], ['trail', 'crystalShards']] },
+    { id: 'storm', name: 'Storm Chaser', icon: '🌩️', items: [['colour', 'starlight'], ['decoration', 'circuit'], ['decoration', 'boosters'], ['driver', 'robot'], ['trail', 'electric']] },
+    { id: 'moonDream', name: 'Moon Dreamer', icon: '🌙', items: [['colour', 'pastelDream'], ['decoration', 'cuteSmile'], ['decoration', 'flowerCrown'], ['decoration', 'moonBuddy'], ['driver', 'bunny'], ['trail', 'fairyDust']] },
+    { id: 'hearts', name: 'Queen of Hearts', icon: '💖', items: [['colour', 'roseGold'], ['decoration', 'heartPattern'], ['decoration', 'tiara'], ['decoration', 'heartAura'], ['driver', 'princess'], ['trail', 'loveHearts']] },
+    { id: 'phoenixRise', name: 'Phoenix Rising', icon: '🔥', items: [['colour', 'eclipse'], ['decoration', 'cracks'], ['decoration', 'flameAura'], ['driver', 'lion'], ['trail', 'phoenix']] },
     { id: 'viking', name: 'Viking Voyage', icon: '⚔️', items: [['colour', 'fireice'], ['decoration', 'hexes'], ['decoration', 'vikingHorns'], ['decoration', 'wings'], ['driver', 'lion'], ['trail', 'helix']] }
   ];
 

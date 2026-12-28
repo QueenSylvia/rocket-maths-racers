@@ -617,11 +617,25 @@
   }
 
   // ---------------- BUNDLES ----------------
+  /** What's left to buy in a bundle. Cosmic bundles cost ⭐ points and 💠 crystals. */
   function bundleInfo(b) {
     const C = window.Catalog;
+    const d = D();
     const items = b.items.map(([slot, id]) => ({ slot, item: C.get(slot, id), owned: owns(slot, id) }));
     const left = items.filter((i) => !i.owned);
-    return { items, left, cost: left.reduce((n, i) => n + i.item.cost, 0), done: left.length === 0 };
+    const pts = (list) => list.reduce((n, i) => n + (i.item.crystals ? 0 : i.item.cost), 0);
+    const crs = (list) => list.reduce((n, i) => n + (i.item.crystals || 0), 0);
+    const cost = pts(left), crystals = crs(left);
+    return {
+      items, left, cost, crystals, done: left.length === 0,
+      fullCost: pts(items), fullCrystals: crs(items),
+      cosmic: items.some((i) => i.item.crystals),
+      canAfford: d.points >= cost && (d.crystals || 0) >= crystals,
+      short: priceText(Math.max(0, cost - d.points), Math.max(0, crystals - (d.crystals || 0))),
+      price: priceText(cost, crystals),
+      // for sorting: a crystal counts like 1,500 points
+      weight: cost + crystals * 1500
+    };
   }
 
   /** A rocket wearing the whole bundle (its decorations replace the current ones). */
@@ -633,17 +647,18 @@
   }
 
   function renderBundles() {
-    const d = D();
     const C = window.Catalog;
-    const list = C.bundles.slice().sort((a, b) => bundleInfo(a).cost - bundleInfo(b).cost);
+    const list = C.bundles.slice().sort((a, b) => {
+      const A = bundleInfo(a), B = bundleInfo(b);
+      return (A.cosmic - B.cosmic) || (A.weight - B.weight);
+    });
     $('itemGrid').className = 'item-grid bundle-grid';
-    $('itemGrid').innerHTML = '<p class="grid-tip">🎁 Bundles are themed sets that look amazing together. Buy one piece at a time, or the whole set!</p>' +
+    $('itemGrid').innerHTML = '<p class="grid-tip">🎁 Bundles are themed sets that look amazing together. Buy one piece at a time, or the whole set! 🌌 Cosmic bundles use ⭐ points and 💠 crystals.</p>' +
       list.map((b) => {
         const info = bundleInfo(b);
-        const total = info.items.reduce((n, i) => n + i.item.cost, 0);
-        const tier = C.tierOf({ cost: total });
+        const tier = info.cosmic ? { id: 'cosmic', name: 'Cosmic' } : C.tierOf({ cost: info.fullCost });
         const price = info.done ? '<span class="badge badge-on">✔ Complete!</span>'
-          : `<span class="badge ${d.points >= info.cost ? 'badge-buy' : 'badge-lock'}">⭐ ${info.cost.toLocaleString()}${info.left.length < info.items.length ? ' left' : ''}</span>`;
+          : `<span class="badge ${info.canAfford ? 'badge-buy' : 'badge-lock'} ${info.cosmic ? 'badge-crystal' : ''}">${info.price}${info.left.length < info.items.length ? ' left' : ''}</span>`;
         return `<button class="item bundle tier-${tier.id} ${info.done ? 'equipped' : ''}" data-bundle="${b.id}">` +
           `<span class="tier-tag tier-${tier.id}">${tier.name}</span>` +
           `<div class="item-preview">${window.RocketArt.render(bundleRocket(b), { flame: false })}</div>` +
@@ -663,20 +678,22 @@
       const tier = C.tierOf(item);
       const r = withItem(Object.assign(clone(draft), { decoration: [] }), slot, item.id);
       const action = owned ? '<span class="badge badge-own">✔ Owned</span>'
-        : d.points >= item.cost
-          ? `<button class="btn-small btn-green" data-action="bundle-buy" data-bundle-id="${b.id}" data-bslot="${slot}" data-bid="${item.id}">⭐ ${item.cost.toLocaleString()}</button>`
-          : `<span class="badge badge-lock">⭐ ${item.cost.toLocaleString()}</span>`;
+        : canAfford(item)
+          ? `<button class="btn-small btn-green" data-action="bundle-buy" data-bundle-id="${b.id}" data-bslot="${slot}" data-bid="${item.id}">${itemPrice(item)}</button>`
+          : `<span class="badge badge-lock ${item.crystals ? 'badge-crystal' : ''}">${itemPrice(item)}</span>`;
       return `<li class="bundle-row ${owned ? 'owned' : ''}"><div class="bundle-mini">${window.RocketArt.render(r, { flame: false, trail: slot === 'trail' })}</div>` +
         `<div class="bundle-row-info"><b>${item.name}</b><small><span class="tier-tag tier-${tier.id}">${tier.name}</span> ${C.slotNames[slot]}</small></div>${action}</li>`;
     }).join('');
-    const canAll = !info.done && d.points >= info.cost;
+    const canAll = !info.done && info.canAfford;
+    const wallet = priceText(d.points, info.crystals ? (d.crystals || 0) || 0 : 0) || '⭐ 0';
     window.App.modal({
       title: `${b.icon} ${b.name}`,
       html: `<div class="modal-rocket">${window.RocketArt.render(bundleRocket(b))}</div>` +
         `<ul class="bundle-list">${rows}</ul>` +
         (info.done ? '<p>🎉 You own the whole bundle!</p>'
-          : `<p>Whole bundle: <b>⭐ ${info.cost.toLocaleString()}</b>${info.left.length < info.items.length ? ` for the ${info.left.length} item${info.left.length === 1 ? '' : 's'} you don't have` : ''} · You have <b>⭐ ${d.points.toLocaleString()}</b></p>` +
-            (canAll ? '' : `<p>You need <b>${(info.cost - d.points).toLocaleString()}</b> more points for the whole bundle.</p>`)),
+          : `<p>Whole bundle: <b>${info.price}</b>${info.left.length < info.items.length ? ` for the ${info.left.length} item${info.left.length === 1 ? '' : 's'} you don't have` : ''} · You have <b>${info.crystals ? `⭐ ${d.points.toLocaleString()} + 💠 ${d.crystals || 0}` : wallet}</b></p>` +
+            (canAll ? '' : `<p>You need <b>${info.short}</b> more for the whole bundle.</p>`) +
+            (info.crystals ? '<p class="small-note">💠 Earn a Cosmic Crystal every day you finish all 3 daily quests.</p>' : '')),
       buttons: [
         { label: 'Not now', cls: 'btn-grey' },
         { label: info.done ? '🚀 Wear it' : '👀 Try on', cls: 'btn-blue', action: () => {
@@ -685,8 +702,8 @@
           if (!info.done) window.App.toast(`👀 Trying on ${b.name}`);
         } },
         info.done ? null
-          : canAll ? { label: `Buy all for ⭐ ${info.cost.toLocaleString()}`, cls: 'btn-green', action: () => buyBundle(b.id) }
-          : { label: `Need ⭐ ${(info.cost - d.points).toLocaleString()} more`, cls: 'btn-grey', disabled: true }
+          : canAll ? { label: `Buy all for ${info.price}`, cls: 'btn-green', action: () => buyBundle(b.id) }
+          : { label: `Need ${info.short} more`, cls: 'btn-grey', disabled: true }
       ].filter(Boolean)
     });
   }
@@ -695,17 +712,17 @@
     const d = D();
     const b = window.Catalog.bundles.find((x) => x.id === bid);
     const info = bundleInfo(b);
-    if (d.points < info.cost) return;
+    if (!info.canAfford) return;
     info.left.forEach(({ slot, item }) => {
-      d.points -= item.cost;
+      spend(item);
       d.unlocked[slot].push(item.id);
       d.wishlist = (d.wishlist || []).filter((w) => w !== `${slot}:${item.id}`);
     });
     draft = bundleRocket(b);
     commit();
-    window.App.confetti(200);
+    window.App.confetti(info.cosmic ? 260 : 200);
     window.Sound.play('unlock');
-    window.App.toast(`🎁 You unlocked the whole ${b.name} bundle!`);
+    window.App.toast(`${info.cosmic ? '🌌' : '🎁'} You unlocked the whole ${b.name} bundle!`);
     renderGarage();
     renderMenu();
     popPreview();
