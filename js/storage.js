@@ -50,7 +50,9 @@
       crystalsEarned: 0,
       shields: 0,         // 🛡️ Streak Shields owned
       quests: null,       // today's daily quests { day, list, allDone }
-      customDriver: null, // "My Own Driver": { img: small picture data URL } or { emoji }
+      customDriver: null, // the "My Own Driver" in use: { img: small picture data URL } or { emoji }
+      customDrivers: [],  // every driver the player has made
+      customSlots: 1,     // how many they can keep (more cost 💠 crystals)
       pace: 1,        // player's typical answer time relative to expected time
       accEst: 0.8,    // running accuracy estimate (used to balance bots)
       settings: { sfxVol: 0.8, musicVol: 0.45, sfxOn: true, musicOn: true, animations: true },
@@ -107,6 +109,15 @@
       if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = def[k];
     }
     if (!Array.isArray(d.history)) d.history = [];
+    // My Own Drivers: keep valid ones, and carry over a driver made before the collection existed
+    const okDriver = (c) => c && typeof c === 'object' &&
+      ((typeof c.img === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(c.img)) || (typeof c.emoji === 'string' && c.emoji.length <= 12));
+    if (!Array.isArray(d.customDrivers)) d.customDrivers = [];
+    d.customDrivers = d.customDrivers.filter(okDriver);
+    if (okDriver(d.customDriver) && !d.customDrivers.some((c) => JSON.stringify(c) === JSON.stringify(d.customDriver))) d.customDrivers.unshift(d.customDriver);
+    if (!okDriver(d.customDriver)) d.customDriver = d.customDrivers[0] || null;
+    if (typeof d.customSlots !== 'number' || !isFinite(d.customSlots)) d.customSlots = 1;
+    d.customSlots = Math.max(1, d.customDrivers.length, Math.min(d.customSlots, 8));
     // Starred goals: keep only items that still exist and are not unlocked yet
     if (!Array.isArray(d.wishlist)) d.wishlist = [];
     d.wishlist = d.wishlist.filter((w, i, arr) => {

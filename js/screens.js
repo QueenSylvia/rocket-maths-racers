@@ -364,7 +364,7 @@
     ensureDraft();
     if (st === 'owned') {
       window.Sound.play('click');
-      if (item.custom && (isOn(draft, slot, id) || !d.customDriver)) { if (!isOn(draft, slot, id)) wear(slot, id); customDriverPrompt(); return; }
+      if (item.custom) { if (!isOn(draft, slot, id)) wear(slot, id); customDriverPrompt(); return; }
       wear(slot, id); return;
     }
 
@@ -516,28 +516,134 @@
   }
 
   // ---------------- MY OWN DRIVER ----------------
-  /** Choose a picture (or an emoji) for the "My Own Driver" pilot. Pictures stay on this device. */
+  const DRIVER_SLOT_COST = 4;  // 💠 for each extra driver slot
+  const MAX_DRIVERS = 8;
+  let makingDriver = false;    // true while the "make a new driver" screen is open
+
+  const sameDriver = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+
+  /** A small round face for a saved driver. */
+  function driverFace(c) {
+    if (c.img && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.img)) return `<img src="${c.img}" alt="">`;
+    return `<span>${String(c.emoji || '📸').replace(/[<>&"']/g, '')}</span>`;
+  }
+
+  /** The collection of drivers the player has made: tap one to use it, or make a new one. */
   function customDriverPrompt() {
     const d = D();
+    const list = d.customDrivers || [];
+    if (!list.length) { customDriverCreate(); return; }
+    makingDriver = false;
     const r = Object.assign(clone(draft || d.rocket), { driver: 'custom' });
+    const free = list.length < d.customSlots;
+    const full = list.length >= MAX_DRIVERS;
+    const tiles = list.map((c, i) => `<div class="cd-tile ${sameDriver(c, d.customDriver) ? 'on' : ''}">` +
+        `<button class="cd-face" data-action="custom-use" data-idx="${i}" aria-label="Use driver ${i + 1}">${driverFace(c)}</button>` +
+        (list.length > 1 ? `<button class="cd-del" data-action="custom-del" data-idx="${i}" aria-label="Remove driver ${i + 1}">✕</button>` : '') +
+        `</div>`).join('') +
+      (full ? '' : `<div class="cd-tile"><button class="cd-face cd-new" data-action="custom-new"><span>➕</span><small>${free ? 'Free' : `💠 ${DRIVER_SLOT_COST}`}</small></button></div>`);
     window.App.modal({
-      title: '📸 My Own Driver',
+      title: '📸 My Own Drivers',
       html: `<div class="modal-rocket">${window.RocketArt.render(r)}</div>` +
-        '<p>Pick a picture for your pilot, or type any emoji!</p>' +
-        '<p><button class="btn-small btn-blue" data-action="custom-pic">🖼️ Choose a picture</button></p>' +
-        '<div class="emoji-row"><input type="text" id="customEmoji" maxlength="8" placeholder="🦖" aria-label="Emoji for your driver">' +
-        '<button class="btn-small btn-green" data-action="custom-emoji">Use emoji</button></div>' +
-        '<p class="small-note">Your picture only stays on this device.</p>',
+        '<p>Tap a driver to use it, or make a new one!</p>' +
+        `<div class="cd-grid">${tiles}</div>` +
+        `<p class="small-note">${list.length} / ${d.customSlots} driver slot${d.customSlots === 1 ? '' : 's'} used` +
+        (full ? '' : ` · extra slots cost 💠 ${DRIVER_SLOT_COST}`) + '. Pictures only stay on this device.</p>',
       buttons: [{ label: 'Done ✔', cls: 'btn-green' }]
     });
   }
 
+  /** Make a new driver from a picture or an emoji. */
+  function customDriverCreate() {
+    const d = D();
+    makingDriver = true;
+    const r = Object.assign(clone(draft || d.rocket), { driver: 'custom' });
+    window.App.modal({
+      title: '📸 Make a new driver',
+      html: `<div class="modal-rocket">${window.RocketArt.render(r)}</div>` +
+        '<p>Pick a picture for your pilot, or type any emoji!</p>' +
+        '<p><button class="btn-small btn-blue" data-action="custom-pic">🖼️ Choose a picture</button></p>' +
+        '<div class="emoji-row"><input type="text" id="customEmoji" maxlength="12" placeholder="🦖" aria-label="Emoji for your driver">' +
+        '<button class="btn-small btn-green" data-action="custom-emoji">Use emoji</button></div>' +
+        '<p class="small-note">Your picture only stays on this device.</p>',
+      buttons: (d.customDrivers || []).length
+        ? [{ label: '← Back', cls: 'btn-grey', action: () => customDriverPrompt() }]
+        : [{ label: 'Later', cls: 'btn-grey', action: () => { makingDriver = false; } }]
+    });
+  }
+
+  /** Tapped "➕": use a free slot, or buy one with crystals. */
+  function newCustomDriver() {
+    const d = D();
+    const list = d.customDrivers || [];
+    if (list.length >= MAX_DRIVERS) return;
+    if (list.length < d.customSlots) { customDriverCreate(); return; }
+    const can = (d.crystals || 0) >= DRIVER_SLOT_COST;
+    window.App.modal({
+      title: '➕ Another driver slot',
+      html: `<p>Keep one more of your own drivers for <b>💠 ${DRIVER_SLOT_COST}</b>. You have <b>💠 ${d.crystals || 0}</b>.</p>` +
+        (can ? '' : '<p>Finish all 3 📋 daily quests to earn a crystal each day!</p>'),
+      buttons: [
+        { label: '← Back', cls: 'btn-grey', action: () => customDriverPrompt() },
+        can ? { label: `Buy for 💠 ${DRIVER_SLOT_COST}`, cls: 'btn-green', action: () => {
+          d.crystals -= DRIVER_SLOT_COST;
+          d.customSlots += 1;
+          window.Store.save();
+          window.Sound.play('unlock');
+          window.App.toast('➕ New driver slot unlocked!');
+          customDriverCreate();
+        } } : { label: `Need 💠 ${DRIVER_SLOT_COST - (d.crystals || 0)} more`, cls: 'btn-grey', disabled: true }
+      ]
+    });
+  }
+
+  /** Wear "My Own Driver" with this face. */
+  function useCustomDriver(i) {
+    const d = D();
+    const c = (d.customDrivers || [])[i];
+    if (!c) return;
+    d.customDriver = c;
+    window.Store.save();
+    window.Sound.play('click');
+    ensureDraft();
+    if (draft.driver !== 'custom') wear('driver', 'custom');
+    else { renderGarage(); popPreview(); }
+    customDriverPrompt();
+  }
+
+  function deleteCustomDriver(i) {
+    const d = D();
+    const c = (d.customDrivers || [])[i];
+    if (!c || d.customDrivers.length < 2) return;
+    window.App.modal({
+      title: 'Remove this driver?',
+      html: `<div class="cd-grid"><div class="cd-tile"><span class="cd-face">${driverFace(c)}</span></div></div><p>The slot stays yours, so you can make a new driver in it for free.</p>`,
+      buttons: [
+        { label: '← Keep it', cls: 'btn-grey', action: () => customDriverPrompt() },
+        { label: '🗑️ Remove', cls: 'btn-red', action: () => {
+          d.customDrivers.splice(i, 1);
+          if (sameDriver(c, d.customDriver)) d.customDriver = d.customDrivers[0];
+          window.Store.save();
+          renderGarage();
+          customDriverPrompt();
+        } }
+      ]
+    });
+  }
+
+  /** A new picture or emoji was chosen on the "make a new driver" screen. */
   function setCustomDriver(value) {
     const d = D();
+    if (!Array.isArray(d.customDrivers)) d.customDrivers = [];
+    if (!makingDriver || d.customDrivers.length >= d.customSlots) { customDriverPrompt(); return; }
+    makingDriver = false;
+    d.customDrivers.push(value);
     d.customDriver = value;
     window.Store.save();
-    renderGarage();
-    popPreview();
+    window.Sound.play('unlock');
+    ensureDraft();
+    if (owns('driver', 'custom') && draft.driver !== 'custom') wear('driver', 'custom');
+    else { renderGarage(); popPreview(); }
     customDriverPrompt();
   }
 
@@ -930,7 +1036,7 @@
   window.Screens = {
     renderMenu, renderResults, renderGarage, garageClick, toggleStar, openGoal, goals,
     openBundle, bundleBuy, leaveGarage, tryOnPrompt, discardTryOn,
-    renderQuests, buyPerk, openCosmic, customDriverPrompt, setCustomDriver, renderStreak, moveCalendar, renderStats, renderSettings,
+    renderQuests, buyPerk, openCosmic, customDriverPrompt, setCustomDriver, useCustomDriver, deleteCustomDriver, newCustomDriver, renderStreak, moveCalendar, renderStats, renderSettings,
     fmtDuration
   };
 })();

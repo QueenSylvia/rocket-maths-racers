@@ -395,6 +395,9 @@
       case 'buy-perk': window.Screens.buyPerk(t.dataset.perk); break;
       case 'cosmic-item': window.Sound.play('click'); window.Screens.openCosmic(t.dataset.cslot, t.dataset.cid); break;
       case 'custom-pic': $('customPicFile').click(); break;
+      case 'custom-use': window.Screens.useCustomDriver(Number(t.dataset.idx)); break;
+      case 'custom-del': window.Screens.deleteCustomDriver(Number(t.dataset.idx)); break;
+      case 'custom-new': window.Sound.play('click'); window.Screens.newCustomDriver(); break;
       case 'custom-emoji': {
         // Only real emoji (e.g. 🦖, 👩‍🚀, 🇬🇧) are accepted
         const m = ($('customEmoji').value || '').match(/(\p{Extended_Pictographic}|\p{Regional_Indicator}{2})[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]*/u);
