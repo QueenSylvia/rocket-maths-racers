@@ -227,6 +227,24 @@ small { font-size: 0.75em; }
 @keyframes phoenix { to { transform: scaleY(1.18) scaleX(0.96); } }
 .trail-afterimage .echo { animation: echo 1.2s ease-in-out infinite; }
 @keyframes echo { 50% { opacity: 0.25; } }
+.trail-loveHearts .float-left { animation: floatLeft 2s linear infinite; }
+@keyframes floatLeft { from { transform: translate(0, 0); opacity: 1; } 50% { transform: translate(-60px, -3px); } to { transform: translate(-120px, 1px); opacity: 0; } }
+.trail-petals .drift { animation: petalDrift 2.1s linear infinite; }
+@keyframes petalDrift { from { transform: translate(0, 0); opacity: 1; } 33% { transform: translate(-40px, 4px); } 66% { transform: translate(-80px, -3px); } to { transform: translate(-120px, 3px); opacity: 0; } }
+.spin { transform-box: fill-box; transform-origin: center; animation: spinPetal 1.2s linear infinite; }
+@keyframes spinPetal { to { transform: rotate(360deg); } }
+.trail-butterflies .fly { animation: flyLeft 2.1s linear infinite; }
+@keyframes flyLeft { from { transform: translate(0, 0); opacity: 1; } 25% { transform: translate(-30px, -4px); } 50% { transform: translate(-60px, 2px); } 75% { transform: translate(-90px, -3px); } to { transform: translate(-120px, 0); opacity: 0; } }
+.flapx { transform-box: fill-box; transform-origin: center; animation: flapx 0.22s ease-in-out infinite alternate; }
+@keyframes flapx { to { transform: scaleX(0.35); } }
+.trail-pastelRainbow { height: 46%; }
+.trail-pastelRainbow .scroll { animation-name: trailScroll60; }
+@keyframes trailScroll60 { to { transform: translateX(-60px); } }
+.trail-fairyDust svg { filter: drop-shadow(0 0 3px #e0c3fc); }
+.trail-glitter svg { filter: drop-shadow(0 0 2px #fff0fa); }
+.cloud-bob { animation: cloudBob 2.4s ease-in-out infinite alternate; }
+@keyframes cloudBob { to { transform: translateY(-3px); } }
+.trail-loveHearts, .trail-petals, .trail-glitter, .trail-butterflies { height: 56%; }
 /* Drawn decorations */
 .glow-line { filter: drop-shadow(0 0 1.5px #39ff88); }
 .lava-glow { filter: drop-shadow(0 0 2px #ff6d00); animation: lavaPulse 1.4s ease-in-out infinite alternate; }

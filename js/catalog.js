@@ -60,9 +60,18 @@
     { id: 'comet', name: 'Comet Silver', gradient: ['#ffffff', '#c9d6ff', '#8e9eab'], accent: '#5ee7ff', streak: 3 },
     { id: 'nebula', name: 'Nebula', gradient: ['#7f00ff', '#e100ff', '#00f5d4', '#7f00ff'], accent: '#00f5d4', streak: 14, anim: true },
     { id: 'legend', name: 'Cosmic Legend', gradient: ['#000428', '#ffd700', '#ff00cc', '#000428'], accent: '#ffd700', streak: 30, anim: true, glow: '#ffd700' },
+    // Pretty pastels
+    { id: 'babyPink', name: 'Baby Pink', body: '#ffb3d1', accent: '#ff70a6', cost: 300 },
+    { id: 'lavender', name: 'Lavender', body: '#c9b6ff', accent: '#7b5cd6', cost: 300 },
+    { id: 'peach', name: 'Peach Fizz', body: '#ffc8a2', accent: '#ff8c69', cost: 350 },
+    { id: 'strawberryMilk', name: 'Strawberry Milk', split: ['#ffe0ec', '#ff7eb0'], accent: '#ffffff', cost: 1200 },
+    { id: 'lilacRibbons', name: 'Lilac Ribbons', bands: ['#f3d1ff', '#c9b6ff'], accent: '#ff70a6', cost: 1600 },
+    { id: 'sakura', name: 'Cherry Blossom', gradient: ['#fff0f5', '#ffc2d9', '#ff8fb8'], accent: '#ffffff', cost: 2600 },
+    { id: 'roseGold', name: 'Rose Gold', gradient: ['#f7cac9', '#e8a0a0', '#b76e79', '#f7cac9'], accent: '#fff0f3', cost: 7000, anim: true, glow: '#ffd6e0' },
     // Cosmic — bought with 💠 Cosmic Crystals from daily quests
     { id: 'prism', name: 'Prism Shift', gradient: ['#ff6ec7', '#7afcff', '#feff9c', '#b28dff', '#7afcff', '#ff6ec7'], accent: '#ffffff', crystals: 7, anim: true, glow: '#f0d9ff' },
     { id: 'starlight', name: 'Starlight', gradient: ['#0b1d51', '#3c4fe0', '#a5b4ff', '#0b1d51'], accent: '#fff59d', crystals: 5, anim: true, glow: '#c5d0ff' },
+    { id: 'pastelDream', name: 'Pastel Dream', gradient: ['#ffd1dc', '#c1f0ff', '#e0c3fc', '#fff5ba', '#ffd1dc'], accent: '#ff70a6', crystals: 6, anim: true, glow: '#fff0fa' },
     { id: 'eclipse', name: 'Solar Eclipse', gradient: ['#120000', '#3d0c02', '#ff9100', '#ffe259', '#120000'], accent: '#ffb300', crystals: 6, anim: true, glow: '#ffb74d' }
   ];
 
@@ -108,9 +117,23 @@
     { id: 'moonBuddy', name: 'Moon Buddy', icon: '🌝', crystals: 8, layer: 'orbit' },
     { id: 'angelWings', name: 'Angel Wings', icon: '👼', cost: 9000, layer: 'wings' },
     { id: 'flameAura', name: 'Flame Aura', icon: '🔥', crystals: 10, layer: 'aura' },
+    // Cute & pretty
+    { id: 'strawberry', name: 'Strawberry', icon: '🍓', cost: 450, layer: 'sticker' },
+    { id: 'pastelPolka', name: 'Pastel Polka', icon: '🫧', cost: 500, layer: 'pattern' },
+    { id: 'heartPattern', name: 'Love Hearts', icon: '💕', cost: 600, layer: 'pattern' },
+    { id: 'cupcake', name: 'Cupcake', icon: '🧁', cost: 650, layer: 'sticker' },
+    { id: 'cuteSmile', name: 'Rosy Smile', icon: '☺️', cost: 700, layer: 'mouth' },
+    { id: 'bow', name: 'Big Bow', icon: '🎀', cost: 900, layer: 'head' },
+    { id: 'kittyWhiskers', name: 'Kitty Whiskers', icon: '🐱', cost: 1200, layer: 'mouth' },
+    { id: 'rainbowStripe', name: 'Pastel Rainbow Stripe', icon: '🌈', cost: 1500, layer: 'pattern' },
+    { id: 'flowerCrown', name: 'Flower Crown', icon: '🌸', cost: 3500, layer: 'head' },
+    { id: 'cloudPuffs', name: 'Cloud Friends', icon: '☁️', cost: 4500, layer: 'orbit' },
+    { id: 'tiara', name: 'Sparkly Tiara', icon: '👑', cost: 6800, layer: 'head' },
+    { id: 'fairyWings', name: 'Fairy Wings', icon: '🧚', cost: 8500, layer: 'wings', clash: ['head'] },
     { id: 'medal', name: 'Gold Medal', icon: '🏅', streak: 7, layer: 'sticker' },
     { id: 'crown', name: 'Royal Crown', icon: '👑', streak: 30, layer: 'head' },
     { id: 'orbitRings', name: 'Orbit Rings', icon: '🪐', crystals: 6, layer: 'orbit' },
+    { id: 'heartAura', name: 'Heart Aura', icon: '💖', crystals: 7, layer: 'aura' },
     { id: 'rainbowAura', name: 'Rainbow Aura', icon: '🌈', crystals: 8, layer: 'aura' }
   ];
 
@@ -147,6 +170,11 @@
     { id: 'mermaid', name: 'Mermaid', emoji: '🧜‍♀️', cost: 8000 },
     { id: 'genie', name: 'Genie', emoji: '🧞', cost: 10000 },
     { id: 'invader', name: 'Pixel Alien', emoji: '👾', cost: 15000 },
+    { id: 'chick', name: 'Baby Chick', emoji: '🐣', cost: 500 },
+    { id: 'flamingo', name: 'Flamingo', emoji: '🦩', cost: 1100 },
+    { id: 'teddy', name: 'Teddy Bear', emoji: '🧸', cost: 1500 },
+    { id: 'swan', name: 'Swan', emoji: '🦢', cost: 2500 },
+    { id: 'princess', name: 'Princess', emoji: '👸', cost: 4000 },
     { id: 'dragon', name: 'Star Dragon', emoji: '🐲', streak: 14 },
     { id: 'peacock', name: 'Peacock Pilot', emoji: '🦚', crystals: 5 },
     { id: 'custom', name: 'My Own Driver', emoji: '📸', crystals: 12, custom: true }
@@ -183,8 +211,15 @@
     { id: 'afterimage', name: 'Afterimage', icon: '👥', cost: 8000, art: true },
     { id: 'electric', name: 'Electric Storm', icon: '⚡', crystals: 9, art: true },
     { id: 'phoenix', name: 'Phoenix Flame', icon: '🐦‍🔥', crystals: 12, art: true },
+    // Cute drawn trails
+    { id: 'loveHearts', name: 'Floating Hearts', icon: '💗', cost: 1500, art: true },
+    { id: 'pastelRainbow', name: 'Pastel Rainbow', icon: '🌈', cost: 2200, art: true },
+    { id: 'petals', name: 'Blossom Petals', icon: '🌸', cost: 3500, art: true },
+    { id: 'glitter', name: 'Glitter Dust', icon: '✨', cost: 4800, art: true },
+    { id: 'butterflies', name: 'Butterfly Flutter', icon: '🦋', cost: 7000, art: true },
     { id: 'cometTail', name: 'Comet Tail', icon: '☄️', streak: 7 },
     { id: 'confettiTrain', name: 'Confetti Train', emoji: ['🚃', '🎊'], crystals: 5 },
+    { id: 'fairyDust', name: 'Fairy Dust', icon: '🧚', crystals: 8, art: true },
     { id: 'crystalShards', name: 'Crystal Shards', emoji: ['💠', '💎'], crystals: 6 }
   ];
 
@@ -253,7 +288,19 @@
     { id: 'jungle', name: 'Jungle Safari', icon: '🐯', items: [['colour', 'tiger'], ['decoration', 'catEars'], ['decoration', 'smiley'], ['driver', 'tiger'], ['trail', 'flowers']] },
     { id: 'unicorn', name: 'Unicorn Dream', icon: '🦄', items: [['colour', 'rainbow'], ['decoration', 'unicornHorn'], ['decoration', 'halo'], ['decoration', 'stars'], ['driver', 'unicorn'], ['trail', 'rainbow']] },
     { id: 'superstar', name: 'Superstar', icon: '🌟', items: [['colour', 'gold'], ['decoration', 'stripes'], ['decoration', 'gem'], ['decoration', 'topHat'], ['driver', 'hero'], ['trail', 'stars']] },
-    { id: 'dragon', name: 'Dragon Rider', icon: '🐉', items: [['colour', 'dragonScale'], ['decoration', 'zigzag'], ['decoration', 'dragonWings'], ['driver', 'dino'], ['trail', 'dragonFire']] }
+    { id: 'dragon', name: 'Dragon Rider', icon: '🐉', items: [['colour', 'dragonScale'], ['decoration', 'zigzag'], ['decoration', 'dragonWings'], ['driver', 'dino'], ['trail', 'dragonFire']] },
+    // Bundles with newer items
+    { id: 'kitty', name: 'Kitty Cutie', icon: '😺', items: [['colour', 'babyPink'], ['decoration', 'heartPattern'], ['decoration', 'catEars'], ['decoration', 'kittyWhiskers'], ['driver', 'cat'], ['trail', 'loveHearts']] },
+    { id: 'bakery', name: 'Sweet Bakery', icon: '🧁', items: [['colour', 'strawberryMilk'], ['decoration', 'pastelPolka'], ['decoration', 'cupcake'], ['decoration', 'bow'], ['driver', 'teddy'], ['trail', 'pastelRainbow']] },
+    { id: 'blossom', name: 'Cherry Blossom', icon: '🌸', items: [['colour', 'sakura'], ['decoration', 'flowerCrown'], ['decoration', 'cuteSmile'], ['driver', 'swan'], ['trail', 'petals']] },
+    { id: 'speed', name: 'Speed Racer', icon: '🏎️', items: [['colour', 'sunsetSplit'], ['decoration', 'stripes'], ['decoration', 'racingNumber'], ['driver', 'fox'], ['trail', 'warp']] },
+    { id: 'monster', name: 'Sea Monster', icon: '🦑', items: [['colour', 'mermaid'], ['decoration', 'scales'], ['decoration', 'sharkTeeth'], ['driver', 'octopus'], ['trail', 'bubbles']] },
+    { id: 'cyber', name: 'Cyber Tech', icon: '🤖', items: [['colour', 'neon'], ['decoration', 'circuit'], ['decoration', 'drill'], ['driver', 'robot'], ['trail', 'neonWave']] },
+    { id: 'cloud', name: 'Cloud Nine', icon: '☁️', items: [['colour', 'plainWhite'], ['decoration', 'angelWings'], ['decoration', 'cuteSmile'], ['decoration', 'cloudPuffs'], ['driver', 'chick'], ['trail', 'sparkle']] },
+    { id: 'wizard', name: 'Wizard Academy', icon: '🧙', items: [['colour', 'grape'], ['decoration', 'starBadge'], ['decoration', 'wizardHat'], ['driver', 'owl'], ['trail', 'shootingStars']] },
+    { id: 'fairy', name: 'Fairy Garden', icon: '🧚', items: [['colour', 'lavender'], ['decoration', 'rainbowStripe'], ['decoration', 'fairyWings'], ['decoration', 'cuteSmile'], ['driver', 'butterfly'], ['trail', 'butterflies']] },
+    { id: 'princess', name: 'Royal Princess', icon: '👸', items: [['colour', 'roseGold'], ['decoration', 'heartPattern'], ['decoration', 'tiara'], ['decoration', 'starBadge'], ['driver', 'princess'], ['trail', 'glitter']] },
+    { id: 'viking', name: 'Viking Voyage', icon: '⚔️', items: [['colour', 'fireice'], ['decoration', 'hexes'], ['decoration', 'vikingHorns'], ['decoration', 'wings'], ['driver', 'lion'], ['trail', 'helix']] }
   ];
 
   window.Catalog = {

@@ -15,6 +15,27 @@
     return d + 'Z';
   }
 
+  /** A heart shape centred at (cx, cy), about 2*r wide. */
+  function heartPath(cx, cy, r) {
+    const f = (n) => n.toFixed(2);
+    return `M${f(cx)} ${f(cy + r * 0.9)} C${f(cx - r * 1.7)} ${f(cy - r * 0.1)} ${f(cx - r * 0.7)} ${f(cy - r * 1.4)} ${f(cx)} ${f(cy - r * 0.45)} ` +
+      `C${f(cx + r * 0.7)} ${f(cy - r * 1.4)} ${f(cx + r * 1.7)} ${f(cy - r * 0.1)} ${f(cx)} ${f(cy + r * 0.9)} Z`;
+  }
+
+  /** A little five-petal flower. */
+  function flower(cx, cy, r, petal, centre) {
+    return [0, 72, 144, 216, 288].map((a) => {
+      const x = cx + r * Math.cos((a - 90) * Math.PI / 180), y = cy + r * Math.sin((a - 90) * Math.PI / 180);
+      return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r * 0.75).toFixed(2)}" fill="${petal}"/>`;
+    }).join('') + `<circle cx="${cx}" cy="${cy}" r="${(r * 0.6).toFixed(2)}" fill="${centre}"/>`;
+  }
+
+  /** A four-point sparkle. */
+  function sparkle(cx, cy, r) {
+    const q = r * 0.28;
+    return `M${cx} ${cy - r} Q${cx + q} ${cy - q} ${cx + r} ${cy} Q${cx + q} ${cy + q} ${cx} ${cy + r} Q${cx - q} ${cy + q} ${cx - r} ${cy} Q${cx - q} ${cy - q} ${cx} ${cy - r} Z`;
+  }
+
   function emoji(ch, x, y, size) {
     return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${ch}</text>`;
   }
@@ -114,6 +135,30 @@
         return `<path d="M88 37 Q101 42 114 35 Q110 47 98 48.5 Q90 48 88 44 Z" fill="#5a0010" stroke="#222" stroke-width="1.2" stroke-linejoin="round"/>` +
           `<path d="M89 37.4 L92 42 L95 38.6 L98 43 L101 39.6 L104 43 L107 38.8 L109.5 41.5 L112 36.4 Z" fill="#fff" stroke="#333" stroke-width=".7" stroke-linejoin="round"/>` +
           `<path d="M91 47.5 L94 44 L97 48.3 Z M99 48.3 L102 44.3 L105 47.6 Z" fill="#fff" stroke="#333" stroke-width=".6"/>`;
+      case 'heartPattern':
+        return [[24, 24, 3, '#ff70a6'], [36, 40, 3.6, '#ffffff'], [46, 24, 2.6, '#ffb3d1'], [28, 45, 2.4, '#ff70a6'], [54, 44, 2.8, '#ffb3d1'], [82, 24, 2.6, '#ffffff'], [84, 43, 3, '#ff70a6'], [18, 33, 2.2, '#ffffff']]
+          .map(([x, y, r, c]) => `<path d="${heartPath(x, y, r)}" fill="${c}" opacity=".9"/>`).join('');
+      case 'pastelPolka':
+        return [[24, 25, 3.4, '#ffd1dc'], [36, 38, 3.8, '#c1f0ff'], [48, 24, 3, '#e0c3fc'], [26, 44, 2.8, '#fff5ba'], [52, 45, 3.2, '#b5ead7'], [84, 26, 2.8, '#ffd1dc'], [82, 42, 3.4, '#e0c3fc'], [16, 34, 2.4, '#b5ead7'], [44, 33, 2, '#ffffff']]
+          .map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="rgba(255,255,255,.7)" stroke-width=".6"/>`).join('');
+      case 'rainbowStripe':
+        return ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#a0c4ff', '#d4b5ff'].map((c, i) => `<rect x="10" y="${23 + i * 3.7}" width="110" height="3.8" fill="${c}"/>`).join('');
+      case 'strawberry':
+        return `<path d="M40 44 Q30 36 32 29 Q36 25 40 27 Q44 25 48 29 Q50 36 40 44 Z" fill="#ff3b5c" stroke="#c2185b" stroke-width=".8"/>` +
+          [[36, 31], [40, 34], [44, 31], [38, 38], [42, 38], [40, 30.5]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx=".7" ry="1" fill="#fff3b0"/>`).join('') +
+          `<path d="M34 28 Q37 24 40 27 Q43 24 46 28 Q43 26.5 40 28.5 Q37 26.5 34 28 Z" fill="#43a047"/><path d="M40 27 L41 23" stroke="#2e7d32" stroke-width="1.2" stroke-linecap="round"/>`;
+      case 'cupcake':
+        return `<path d="M33 36 H47 L45 45 H35 Z" fill="#ffd1dc" stroke="#ff70a6" stroke-width=".8"/><path d="M36.5 36 L37.5 45 M40 36 V45 M43.5 36 L42.5 45" stroke="#ff70a6" stroke-width=".7"/>` +
+          `<path d="M32 36.5 Q31 31 36 31 Q36 26 40.5 27 Q45 26 45 30.5 Q49.5 31 48 36.5 Z" fill="#fff0f6" stroke="#ffb3d1" stroke-width=".8"/>` +
+          `<circle cx="40.5" cy="25.5" r="2.2" fill="#ff1744"/><path d="M40.5 23.5 Q41.5 21 43.5 20.5" stroke="#5d4037" stroke-width=".7" fill="none"/>` +
+          [[36, 33, '#7ed957'], [43, 32, '#3fa9ff'], [39, 30, '#ffd23f'], [45, 34.5, '#9b5de5']].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="1.6" height=".7" rx=".35" fill="${c}"/>`).join('');
+      case 'cuteSmile':
+        return `<path d="M95 37.5 Q100.5 43 106 37" stroke="#4a1530" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+          `<ellipse cx="93" cy="40.5" rx="3" ry="1.8" fill="#ff8fab" opacity=".75"/><ellipse cx="108" cy="39.5" rx="2.6" ry="1.6" fill="#ff8fab" opacity=".75"/>`;
+      case 'kittyWhiskers':
+        return `<path d="M101 33.5 L105 33.5 L103 36 Z" fill="#ff70a6" stroke="#c2255c" stroke-width=".5"/>` +
+          `<path d="M103 36 Q101.5 39 99.5 38 M103 36 Q104.5 39 106.5 38" stroke="#4a1530" stroke-width="1" fill="none" stroke-linecap="round"/>` +
+          `<path d="M98 34 L91 32.5 M98 35.8 L91 36.4 M98 37.4 L92 39.6 M108 34 L114 32 M108 35.8 L115 35.8 M108 37.4 L114 39.4" stroke="#4a1530" stroke-width=".7" stroke-linecap="round"/>`;
       case 'heart': return emoji('💖', 40, 32, 13);
       case 'smiley': return emoji('😊', 40, 32, 13);
       case 'planet': return emoji('🪐', 40, 32, 14);
@@ -146,6 +191,13 @@
         }).join('');
         return `<g class="flap-top">${feathers(-1)}</g><g class="flap-bottom">${feathers(1)}</g>`;
       }
+      case 'fairyWings':
+        return `<g class="flap-top"><path d="M54 20 Q36 -4 58 -3 Q78 0 70 20 Z" fill="rgba(224,195,252,.75)" stroke="#fff" stroke-width="1.3"/>` +
+          `<path d="M70 20 Q82 4 94 9 Q96 18 80 20 Z" fill="rgba(193,240,255,.75)" stroke="#fff" stroke-width="1.2"/>` +
+          `<path d="${sparkle(58, 7, 2.6)}" fill="#fff"/><path d="${sparkle(84, 13, 1.8)}" fill="#fff"/><circle cx="64" cy="13" r=".9" fill="#fff"/></g>` +
+          `<g class="flap-bottom"><path d="M54 48 Q36 72 58 71 Q78 68 70 48 Z" fill="rgba(224,195,252,.75)" stroke="#fff" stroke-width="1.3"/>` +
+          `<path d="M70 48 Q82 64 94 59 Q96 50 80 48 Z" fill="rgba(193,240,255,.75)" stroke="#fff" stroke-width="1.2"/>` +
+          `<path d="${sparkle(58, 61, 2.6)}" fill="#fff"/><path d="${sparkle(84, 55, 1.8)}" fill="#fff"/><circle cx="64" cy="55" r=".9" fill="#fff"/></g>`;
       case 'butterflyWings':
         return `<g class="flap-top"><path d="M54 20 Q38 -6 62 -2 Q80 2 68 20 Z" fill="#ff70a6" stroke="#5a189a" stroke-width="1.5"/>` +
           `<path d="M68 20 Q80 2 92 8 Q96 17 80 20 Z" fill="#ffd23f" stroke="#5a189a" stroke-width="1.3"/>` +
@@ -184,6 +236,31 @@
                `<circle cx="66" cy="9" r="2.5" fill="#ffd23f"/>`;
       case 'halo':
         return `<ellipse cx="66" cy="8" rx="12" ry="3.5" fill="none" stroke="#fff59d" stroke-width="3" class="halo"/>`;
+      case 'bow':
+        return `<path d="M66 16 Q54 4 51 12 Q50 20 66 16 Z" fill="#ff70a6" stroke="#c2255c" stroke-width="1.2"/>` +
+          `<path d="M66 16 Q78 4 81 12 Q82 20 66 16 Z" fill="#ff70a6" stroke="#c2255c" stroke-width="1.2"/>` +
+          `<path d="M56 11 Q57 14 63 15.5 M76 11 Q75 14 69 15.5" stroke="#ffb3d1" stroke-width="1.2" fill="none"/>` +
+          `<path d="M64 17 L60 23 L63 22.5 M68 17 L72 23 L69 22.5" stroke="#c2255c" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+          `<rect x="62.5" y="13" width="7" height="6" rx="2.5" fill="#ff4d8d" stroke="#c2255c" stroke-width="1"/>`;
+      case 'flowerCrown':
+        return `<path d="M52 20 Q66 13 80 20" stroke="#43a047" stroke-width="1.6" fill="none"/>` +
+          `<ellipse cx="57" cy="17" rx="2.4" ry="1.1" transform="rotate(-30 57 17)" fill="#66bb6a"/><ellipse cx="75" cy="17" rx="2.4" ry="1.1" transform="rotate(30 75 17)" fill="#66bb6a"/>` +
+          flower(54, 19, 2.2, '#ffb3d1', '#ffd23f') + flower(61, 15.5, 2.6, '#e0c3fc', '#fff59d') + flower(66, 14, 3, '#ff70a6', '#ffe082') +
+          flower(71, 15.5, 2.6, '#fff5ba', '#ff8fab') + flower(78, 19, 2.2, '#c1f0ff', '#ffd23f');
+      case 'tiara':
+        return `<path d="M54 20 L55.5 13 L60 17 L66 5 L72 17 L76.5 13 L78 20 Q66 17.5 54 20 Z" fill="#ffd54f" stroke="#c49000" stroke-width="1" stroke-linejoin="round"/>` +
+          `<circle cx="66" cy="12" r="2.4" fill="#ff4d8d" stroke="#fff" stroke-width=".7"/><circle cx="58.5" cy="17" r="1.3" fill="#7afcff"/><circle cx="73.5" cy="17" r="1.3" fill="#7afcff"/>` +
+          `<circle cx="66" cy="4.4" r="1.2" fill="#fff"/><path d="${sparkle(80, 9, 2.4)}" fill="#fff" class="twinkle"/><path d="${sparkle(52, 10, 1.8)}" fill="#fff" class="twinkle" style="animation-delay:-.6s"/>`;
+      case 'cloudPuffs': {
+        const cloud = (x, y, k) => `<g class="cloud-bob" style="animation-delay:${-k}s"><g transform="translate(${x} ${y})">` +
+          `<ellipse cx="0" cy="2" rx="8" ry="4" fill="#fff"/><circle cx="-3.5" cy="0" r="3.6" fill="#fff"/><circle cx="2" cy="-1.5" r="4.4" fill="#fff"/>` +
+          `<circle cx="-2" cy="1" r=".6" fill="#4a1530"/><circle cx="2.4" cy="1" r=".6" fill="#4a1530"/><path d="M-.6 2.6 Q.2 3.6 1 2.6" stroke="#4a1530" stroke-width=".5" fill="none"/>` +
+          `<ellipse cx="-3.6" cy="2.4" rx="1.1" ry=".6" fill="#ffb3c7"/><ellipse cx="4" cy="2.4" rx="1.1" ry=".6" fill="#ffb3c7"/></g></g>`;
+        return cloud(110, 10, 0) + cloud(4, 58, 1) + cloud(96, 62, 2);
+      }
+      case 'heartAura':
+        return [[2, 10, 4, '#ff70a6'], [112, 6, 4.5, '#ff8fab'], [118, 58, 3.6, '#ffb3d1'], [30, 64, 3.2, '#ff4d8d'], [88, 64, 4, '#ff70a6'], [52, 2, 3, '#ffb3d1'], [-6, 50, 3.4, '#ff8fab']]
+          .map(([x, y, r, c], i) => `<path d="${heartPath(x, y, r)}" fill="${c}" stroke="#fff" stroke-width=".6" class="twinkle" style="animation-delay:${i * -0.3}s"/>`).join('');
       case 'wizardHat':
         return `<path d="M54 21 Q63 16 78 21 L72 3 Q71 -1 68 1 L62 6 Z" fill="#5a189a" stroke="#ffd23f" stroke-width="1.2"/>` +
           `<path d="M52 21 Q66 15 80 21 Q66 25 52 21 Z" fill="#7b2ff7" stroke="#ffd23f" stroke-width="1"/>` +
@@ -232,6 +309,31 @@
   /** Drawn trails (not emoji). Moving parts scroll to the left, away from the rocket. */
   function trailArt(id) {
     switch (id) {
+      case 'loveHearts':
+        return [[9, 0, 5, '#ff70a6'], [21, -0.4, 4.2, '#ff4d8d'], [5, -0.8, 3.6, '#ffb3d1'], [15, -1.2, 4.6, '#ff8fab'], [25, -1.6, 3.4, '#ffffff']].map(([y, d, r, c]) =>
+          `<g class="float-left" style="animation-delay:${d}s"><path d="${heartPath(118, y, r)}" fill="${c}" stroke="#fff" stroke-width=".5"/></g>`).join('');
+      case 'petals':
+        return [[8, 0, '#ffb7d0'], [20, -0.35, '#ffd1dc'], [13, -0.7, '#ff8fb8'], [25, -1.05, '#fff0f6'], [4, -1.4, '#ffc2d9'], [17, -1.75, '#ffb7d0']].map(([y, d, c]) =>
+          `<g class="drift" style="animation-delay:${d}s"><g transform="translate(118 ${y})"><path d="M0 -4.5 Q4.5 -1.5 0 4.5 Q-4.5 -1.5 0 -4.5 Z" fill="${c}" stroke="#ff8fb8" stroke-width=".4" class="spin"/></g></g>`).join('');
+      case 'pastelRainbow':
+        return `<g class="scroll scroll-slow">${['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#a0c4ff', '#d4b5ff']
+          .map((c, i) => `<path d="${wave(0, 220, 6 + i * 3.6, 2.5, 60, 0)}" stroke="${c}" stroke-width="3.8" fill="none"/>`).join('')}</g>`;
+      case 'glitter':
+        return `<g class="scroll scroll-mid">${[[70, 6, 3, '#ffd23f'], [84, 20, 2.4, '#ff70a6'], [98, 11, 3.4, '#fff'], [112, 24, 2, '#e0c3fc'], [126, 8, 2.8, '#ff8fab'],
+          [140, 18, 3.2, '#ffd23f'], [154, 4, 2.2, '#fff'], [168, 22, 2.8, '#ff70a6'], [182, 12, 3, '#e0c3fc'], [196, 26, 2.4, '#fff'], [60, 22, 2, '#ff8fab'], [210, 8, 2.6, '#ffd23f']]
+          .map(([x, y, r, c], i) => `<path d="${sparkle(x, y, r * 1.5)}" fill="${c}" class="twinkle" style="animation-delay:${i * -0.17}s"/>`).join('')}</g>`;
+      case 'butterflies':
+        return [[9, 0, '#ff70a6', '#ffd23f'], [21, -0.7, '#b388ff', '#7afcff'], [14, -1.4, '#ffb3d1', '#fff5ba']].map(([y, d, a, b]) =>
+          `<g class="fly" style="animation-delay:${d}s"><g transform="translate(118 ${y})"><g transform="scale(1.6)"><g class="flapx">` +
+          `<path d="M0 0 Q-4 -6 -6 -2 Q-6 1 0 0 Z M0 0 Q4 -6 6 -2 Q6 1 0 0 Z" fill="${a}" stroke="#4a1530" stroke-width=".4"/>` +
+          `<path d="M0 0 Q-3 4 -4.5 3 Q-4 1 0 0 Z M0 0 Q3 4 4.5 3 Q4 1 0 0 Z" fill="${b}" stroke="#4a1530" stroke-width=".4"/></g>` +
+          `<ellipse cx="0" cy=".5" rx=".7" ry="2.4" fill="#4a1530"/></g></g></g>`).join('');
+      case 'fairyDust':
+        return `<path d="M120 15 Q60 6 0 15 Q60 24 120 15 Z" fill="url(#fdGlow)" opacity=".55"/>` +
+          `<defs><linearGradient id="fdGlow" x1="1" x2="0"><stop offset="0" stop-color="#fff0fa"/><stop offset=".4" stop-color="#e0c3fc"/><stop offset="1" stop-color="#c1f0ff" stop-opacity="0"/></linearGradient></defs>` +
+          `<g class="scroll scroll-mid">${[[66, 10, 2.6, '#fff'], [80, 19, 2, '#ffd1dc'], [94, 8, 3, '#fff5ba'], [108, 21, 2.2, '#c1f0ff'], [122, 12, 2.8, '#fff'], [136, 18, 2, '#e0c3fc'],
+            [150, 9, 2.6, '#ffd1dc'], [164, 20, 2.4, '#fff'], [178, 13, 3, '#fff5ba'], [192, 7, 2, '#c1f0ff']]
+            .map(([x, y, r, c], i) => (i % 3 === 2 ? `<circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="${c}"/>` : `<path d="${starPath(x, y, r)}" fill="${c}" class="twinkle" style="animation-delay:${i * -0.2}s"/>`)).join('')}</g>`;
       case 'warp': {
         const lines = [[4, 0, 26], [9, 18, 34], [14, 6, 22], [19, 30, 30], [24, 12, 24], [7, 44, 18], [17, 50, 26], [26, 38, 16], [12, 26, 14], [22, 2, 12]];
         const set = (dx) => lines.map(([y, x, l], i) => `<rect x="${x + dx}" y="${y}" width="${l}" height="${i % 3 ? 0.9 : 1.6}" rx=".8" fill="${i % 2 ? '#bde8ff' : '#ffffff'}"/>`).join('');
