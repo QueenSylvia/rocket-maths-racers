@@ -254,7 +254,7 @@
         const m = window.Catalog.milestones.find((x) => x.days === days);
         add(`${m.title} reward 🔥`, m.bonus);
         if (m.crystals) { d.crystals = (d.crystals || 0) + m.crystals; d.crystalsEarned = (d.crystalsEarned || 0) + m.crystals; newUnlocks.push(`💠 ${m.crystals} Cosmic Crystal${m.crystals > 1 ? 's' : ''}`); }
-        if (m.shields) { d.shields = Math.min(2, (d.shields || 0) + m.shields); newUnlocks.push('🛡️ Streak Shield'); }
+        if (m.shields) { d.shields = (d.shields || 0) + m.shields; newUnlocks.push('🛡️ Streak Shield (it can go over your limit!)'); } // earned shields can go past the shop limit
         for (const [slot, id] of m.rewards) {
           if (!d.unlocked[slot].includes(id)) {
             d.unlocked[slot].push(id);

@@ -675,7 +675,7 @@
       const have = d.shields || 0;
       const full = have >= p.max;
       const can = !full && (d.crystals || 0) >= p.crystals;
-      return `<div class="perk"><span class="perk-icon">${p.icon}</span><div class="quest-body"><b>${p.name}</b><small>${p.desc}</small><small>You have <b>${have}</b> / ${p.max}</small></div>` +
+      return `<div class="perk"><span class="perk-icon">${p.icon}</span><div class="quest-body"><b>${p.name}</b><small>${p.desc}</small><small>You have <b>${have}</b> / ${p.max}${have > p.max ? ' — bonus shields from your streak!' : ''}</small>${full ? '<small>The shop sells up to ' + p.max + ', but streak rewards can give you extra.</small>' : ''}</div>` +
         `<button class="btn-small ${can ? 'btn-green' : 'btn-grey'}" data-action="buy-perk" data-perk="${p.id}" ${can ? '' : 'disabled'}>${full ? 'Full' : '💠 ' + p.crystals}</button></div>`;
     }).join('');
     const cosmic = [];
