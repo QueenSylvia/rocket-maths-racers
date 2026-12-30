@@ -42,46 +42,24 @@
     return q(std(a, 'add', b), a + b, 'add', { carry: a + b > 10 && L >= 5 ? 0.3 : 0 });
   }
 
+  // Double-digit questions only ever use numbers from 10 to 99: both numbers AND the answer.
+  // Harder levels use bigger tens instead of bigger numbers.
+  const tensMax = (L, lo, hi) => Math.round(lerp(lo, hi, T(L)));
+
   function add2dNoCarry(L) {
-    if (L < 3.5) {
-      const ua = ri(0, 8), ub = ri(1, 9 - ua), ta = ri(1, Math.round(lerp(3, 8, T(L) * 3)));
-      const a = ta * 10 + ua;
-      return chance(0.5) ? q(std(a, 'add', ub), a + ub, 'add') : q(std(ub, 'add', a), a + ub, 'add');
-    }
-    if (L >= 8.5 && chance(0.35)) {
-      const ha = ri(1, 8), ta = ri(0, 8), ua = ri(0, 8);
-      const tb = ri(1, 9 - ta), ub = ri(0, 9 - ua);
-      const a = ha * 100 + ta * 10 + ua, b = tb * 10 + ub;
-      return q(std(a, 'add', b), a + b, 'add', { big: true });
-    }
-    const maxT = Math.round(lerp(4, 8, T(L)));
-    const ta = ri(1, maxT - 1), tb = ri(1, Math.min(9 - ta, maxT));
-    const ua = ri(0, 9), ub = ri(0, 9 - ua);
+    const top = tensMax(L, 5, 9);                 // biggest tens digit in the answer
+    const ta = ri(1, top - 1), tb = ri(1, top - ta);
+    const ua = ri(0, 9), ub = ri(0, 9 - ua);      // ones never add past 9: no carrying
     const a = ta * 10 + ua, b = tb * 10 + ub;
     return q(std(a, 'add', b), a + b, 'add');
   }
 
   function add2dCarry(L) {
-    if (L < 3.5) {
-      const ua = ri(2, 9), ub = ri(10 - ua, 9), ta = ri(1, 7);
-      const a = ta * 10 + ua;
-      return q(std(a, 'add', ub), a + ub, 'add', { carry: 1 });
-    }
-    if (L < 7) {
-      const ta = ri(1, 6), tb = ri(1, 7 - ta);
-      const ua = ri(1, 9), ub = ri(Math.max(1, 10 - ua), 9);
-      const a = ta * 10 + ua, b = tb * 10 + ub;
-      return q(std(a, 'add', b), a + b, 'add', { carry: 1 });
-    }
-    if (L >= 9 && chance(0.3)) {
-      // just over 100, e.g. 68 + 57: crossing the hundred in your head
-      const ua = ri(1, 9), ub = ri(Math.max(1, 10 - ua), 9);
-      const a = ri(5, 9) * 10 + ua, b = ri(4, 8) * 10 + ub;
-      return q(std(a, 'add', b), a + b, 'add', { carry: 1.5 });
-    }
-    const ua = ri(1, 9), ub = ri(Math.max(1, 10 - ua), 9);
-    const a = ri(2, 9) * 10 + ua, b = ri(2, 9) * 10 + ub;
-    return q(std(a, 'add', b), a + b, 'add', { carry: a + b >= 100 ? 1.5 : 1 });
+    const top = tensMax(L, 5, 9);                 // biggest tens digit in the answer
+    const ta = ri(1, top - 2), tb = ri(1, top - 1 - ta);
+    const ua = ri(1, 9), ub = ri(Math.max(1, 10 - ua), 9); // ones add to 10 or more: one carry
+    const a = ta * 10 + ua, b = tb * 10 + ub;
+    return q(std(a, 'add', b), a + b, 'add', { carry: 1 });
   }
 
   // ---------- SUBTRACTION ----------
@@ -109,38 +87,15 @@
   }
 
   function sub2dNoBorrow(L) {
-    if (L < 3.5) {
-      const ua = ri(1, 9), ub = ri(1, ua), ta = ri(1, 9);
-      const a = ta * 10 + ua;
-      return q(std(a, 'sub', ub), a - ub, 'sub');
-    }
-    if (L >= 8.5 && chance(0.35)) {
-      const ha = ri(1, 9), ta = ri(1, 9), ua = ri(1, 9);
-      const tb = ri(1, ta), ub = ri(0, ua);
-      const a = ha * 100 + ta * 10 + ua, b = tb * 10 + ub;
-      return q(std(a, 'sub', b), a - b, 'sub', { big: true });
-    }
-    const maxT = Math.round(lerp(5, 9, T(L)));
-    const ta = ri(2, maxT), tb = ri(1, ta - 1 + (L >= 6 ? 1 : 0));
-    const ua = ri(1, 9), ub = ri(0, ua);
-    const a = ta * 10 + ua, b = Math.min(tb, ta) * 10 + ub;
+    const ta = ri(2, tensMax(L, 5, 9)), tb = ri(1, ta - 1);  // answer keeps at least one ten
+    const ua = ri(0, 9), ub = ri(0, ua);                       // no borrowing
+    const a = ta * 10 + ua, b = tb * 10 + ub;
     return q(std(a, 'sub', b), a - b, 'sub');
   }
 
   function sub2dBorrow(L) {
-    if (L < 3.5) {
-      const ua = ri(0, 8), ub = ri(ua + 1, 9), ta = ri(2, 9);
-      const a = ta * 10 + ua;
-      return q(std(a, 'sub', ub), a - ub, 'sub', { carry: 1 });
-    }
-    if (L >= 7 && chance(L >= 9 ? 0.4 : 0.25)) {
-      // back across 100, e.g. 123 − 48: still easy to do in your head by bridging 100
-      let a, b;
-      do { a = ri(101, L >= 9 ? 150 : 130); b = ri(12, 89); } while (b % 10 <= a % 10 || b >= a - 9);
-      return q(std(a, 'sub', b), a - b, 'sub', { carry: 1.5, big: true });
-    }
-    const ta = ri(3, 9), tb = ri(1, ta - 1);
-    const ua = ri(0, 8), ub = ri(ua + 1, 9);
+    const ta = ri(3, tensMax(L, 5, 9)), tb = ri(1, ta - 2);  // answer stays 10 or more
+    const ua = ri(0, 8), ub = ri(ua + 1, 9);                   // ones need borrowing
     const a = ta * 10 + ua, b = tb * 10 + ub;
     return q(std(a, 'sub', b), a - b, 'sub', { carry: 1 });
   }
