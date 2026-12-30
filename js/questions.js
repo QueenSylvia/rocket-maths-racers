@@ -74,9 +74,10 @@
       return q(std(a, 'add', b), a + b, 'add', { carry: 1 });
     }
     if (L >= 9 && chance(0.3)) {
-      const a = ri(10, 89) * 10 + ri(1, 9), ub = ri(Math.max(1, 10 - (a % 10)), 9);
-      const b = ri(1, 9) * 10 + ub;
-      return q(std(a, 'add', b), a + b, 'add', { carry: 1, big: true });
+      // just over 100, e.g. 68 + 57: crossing the hundred in your head
+      const ua = ri(1, 9), ub = ri(Math.max(1, 10 - ua), 9);
+      const a = ri(5, 9) * 10 + ua, b = ri(4, 8) * 10 + ub;
+      return q(std(a, 'add', b), a + b, 'add', { carry: 1.5 });
     }
     const ua = ri(1, 9), ub = ri(Math.max(1, 10 - ua), 9);
     const a = ri(2, 9) * 10 + ua, b = ri(2, 9) * 10 + ub;
@@ -132,9 +133,10 @@
       const a = ta * 10 + ua;
       return q(std(a, 'sub', ub), a - ub, 'sub', { carry: 1 });
     }
-    if (L >= 7 && chance(L >= 9 ? 0.5 : 0.3)) {
+    if (L >= 7 && chance(L >= 9 ? 0.4 : 0.25)) {
+      // back across 100, e.g. 123 − 48: still easy to do in your head by bridging 100
       let a, b;
-      do { a = ri(101, L >= 9 ? 499 : 199); b = ri(12, 99); } while (b % 10 <= a % 10);
+      do { a = ri(101, L >= 9 ? 150 : 130); b = ri(12, 89); } while (b % 10 <= a % 10 || b >= a - 9);
       return q(std(a, 'sub', b), a - b, 'sub', { carry: 1.5, big: true });
     }
     const ta = ri(3, 9), tb = ri(1, ta - 1);
@@ -167,12 +169,14 @@
     return q(std(a, 'mul', b), a * b, 'mul');
   }
 
+  /** 11 and 12 times tables: the biggest facts, so everything stays within 12 × 12 for mental maths. */
+  function mul1112(L) {
+    const t = pick([11, 12]), m = ri(L < 7 ? 1 : 2, L < 7 ? 10 : 12);
+    return chance(0.5) ? q(std(t, 'mul', m), t * m, 'mul') : q(std(m, 'mul', t), t * m, 'mul');
+  }
+
   function mulMixed(L) {
-    const r = Math.random();
-    if (L >= 5 && r < lerp(0.15, 0.5, T(L))) {
-      const a = ri(11, L < 8 ? 25 : 99), b = ri(2, L < 8 ? 5 : 9);
-      return q(std(a, 'mul', b), a * b, 'mul', { big: true });
-    }
+    if (L >= 5 && chance(lerp(0.15, 0.4, T(L)))) return mul1112(L);
     return chance(0.5) ? mulTables(L) : mul1d(L);
   }
 
@@ -191,12 +195,14 @@
     return q(std(n, 'div', d), r ? `${qn}R${r}` : `${qn}`, 'div', { remainder: true });
   }
 
+  /** Dividing by 11 and 12 (or getting 11 or 12): still within the 12 × 12 tables. */
+  function div1112(L) {
+    const t = pick([11, 12]), m = ri(2, L < 8 ? 10 : 12);
+    return chance(0.6) ? q(std(t * m, 'div', t), m, 'div') : q(std(t * m, 'div', m), t, 'div');
+  }
+
   function divMixed(L) {
-    const r = Math.random();
-    if (L >= 6 && r < 0.3) {
-      const d = ri(2, L < 9 ? 5 : 9), qn = ri(11, L < 9 ? 25 : 30);
-      return q(std(d * qn, 'div', d), qn, 'div', { big: true });
-    }
+    if (L >= 6 && chance(0.3)) return div1112(L);
     return chance(0.6) ? divBasic(L) : divRemainder(L);
   }
 
@@ -279,7 +285,7 @@
     { id: 'multiplication', name: 'Multiplication', icon: '×', colour: '#51cf66', subs: [
       { id: 'mul_tab', name: 'Times tables', example: '6 × 7' },
       { id: 'mul1d', name: 'Single-digit multiplication', example: '8 × 4' },
-      { id: 'mul_mix', name: 'Mixed multiplication', example: 'Tables & 23 × 4', pool: ['mul_tab', 'mul1d', 'mul_mix_big'] }
+      { id: 'mul_mix', name: 'Mixed multiplication', example: 'All tables up to 12 × 12', pool: ['mul_tab', 'mul1d', 'mul_mix_big'] }
     ] },
     { id: 'division', name: 'Division', icon: '÷', colour: '#fcc419', subs: [
       { id: 'div_basic', name: 'Basic division', example: '24 ÷ 6' },
@@ -309,7 +315,7 @@
 
   // Names for the hidden "big number" generators used inside mixed sets
   const HIDDEN = {
-    mul_mix_big: 'Bigger multiplication', div_mix_big: 'Bigger division'
+    mul_mix_big: '11 and 12 times tables', div_mix_big: 'Dividing with 11 and 12'
   };
 
   const SUB_INDEX = {};
