@@ -394,6 +394,9 @@ small { font-size: 0.75em; }
 .sub-card.active { border-color: var(--c); background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12), 0 0 22px var(--c); }
 .sub-name { font-weight: 600; }
 .sub-example { color: var(--muted); font-size: 16px; }
+.sub-mastered { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 215, 0, 0.18); color: #ffe066; font-weight: 700; margin-left: 4px; }
+.sub-mastered.review { background: rgba(81, 207, 102, 0.2); color: #8ce99a; }
+li.minus b { color: #ffa8a8; }
 .sub-level { font-size: 14px; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); color: var(--lc); font-weight: 600; }
 
 .diff-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }

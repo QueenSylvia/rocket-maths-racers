@@ -156,7 +156,7 @@
     $('pbPanel').innerHTML = `<h3 class="panel-title">🏅 Personal bests</h3><ul class="pb-list">${pb}</ul>`;
 
     // Points
-    const rows = reward.breakdown.map((b) => `<li><span>${b[0]}</span><b>+${b[1]}</b></li>`).join('');
+    const rows = reward.breakdown.map((b) => `<li class="${b[1] < 0 ? 'minus' : ''}"><span>${b[0]}</span><b>${b[1] < 0 ? '−' + Math.abs(b[1]) : b[1] === 0 ? '✔' : '+' + b[1]}</b></li>`).join('');
     let extra = '';
     if (reward.streak && reward.streak.increased) {
       extra += `<p class="streak-up">🔥 Daily streak: <b>${reward.streak.current} day${reward.streak.current === 1 ? '' : 's'}</b>!</p>`;

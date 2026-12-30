@@ -142,6 +142,12 @@
         const lab = window.Adaptive.label(window.Adaptive.levelForSub(s.id));
         lvl = `<span class="sub-level" style="--lc:${lab.colour}">${lab.icon} ${lab.name}</span>`;
       }
+      const ms = !setup.practice && window.Mastery ? window.Mastery.status(D(), s.id, setup.difficulty) : null;
+      if (ms && ms.mastered) {
+        lvl += ms.review
+          ? '<span class="sub-mastered review" title="You haven\'t raced this for a while, so this race gives full stars">🔁 Review: full ⭐</span>'
+          : '<span class="sub-mastered" title="You\'re at your best here, so races give fewer stars">👑 Mastered · fewer ⭐</span>';
+      }
       return `<button class="sub-card ${s.id === setup.sub ? 'active' : ''}" data-sub="${s.id}" style="--c:${group.colour}">` +
         `<span class="sub-name">${s.name}</span><span class="sub-example">${s.example}</span>${lvl}</button>`;
     }).join('');
@@ -245,6 +251,19 @@
       d.totals.bestPosition = d.totals.bestPosition ? Math.min(d.totals.bestPosition, r.position) : r.position;
     }
 
+    // --- mastered skill: fewer race stars, unless it's a review after a few days away ---
+    let mastery = null;
+    if (!practice && r.attempted > 0 && window.Mastery) {
+      mastery = window.Mastery.status(d, r.cfg.sub, r.cfg.difficulty);
+      if (mastery.mastered && !mastery.review && points > 0) {
+        const cut = Math.round(points * (1 - window.Mastery.STAR_SHARE));
+        breakdown.push(['👑 Mastered skill: fewer stars. Try something harder for full stars!', -cut]);
+        points -= cut;
+      } else if (mastery.review) {
+        breakdown.push(['🔁 Review race: full stars for coming back!', 0]);
+      }
+    }
+
     // --- streak (a completed race with at least 3 questions answered) ---
     let streak = null;
     const newUnlocks = [];
@@ -284,7 +303,7 @@
     if (d.history.length > 100) d.history.splice(0, d.history.length - 100);
     window.Store.save();
 
-    return { points, breakdown, pbs, streak, newUnlocks, quests };
+    return { points, breakdown, pbs, streak, newUnlocks, quests, mastery };
   }
 
   function finishRace(r) {
