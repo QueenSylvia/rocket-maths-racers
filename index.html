@@ -6,7 +6,7 @@
   <title>Rocket Maths Racers</title>
   <meta name="description" content="A rocket racing maths game for primary school students. Answer questions to power your rocket!">
   <meta name="theme-color" content="#140b3a">
-  <meta name="app-version" content="20261230-182825">
+  <meta name="app-version" content="20261230-183633">
   <script>
     // Always run the newest version: if a newer one has been published (or this browser kept an
     // old copy of the page), reload with a fresh address. Saved progress is kept in local storage.
@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261230-182825">
+  <link rel="stylesheet" href="css/style.css?v=20261230-183633">
 </head>
 <body>
   <canvas id="starfield" aria-hidden="true"></canvas>
@@ -221,11 +221,26 @@
         <div class="finish-line"><span>FINISH</span></div>
         <div class="lanes" id="lanes"></div>
         <div class="race-banner" id="raceBanner"></div>
+        <div class="work-pad" id="workPad" aria-label="Working area: write your working here">
+          <div class="work-bar">
+            <span class="work-q" id="workQ"></span>
+            <span class="work-tools">
+              <button data-pen="#23164f" class="pen pen-dark active" aria-label="Dark pen"></button>
+              <button data-pen="#e8364f" class="pen pen-red" aria-label="Red pen"></button>
+              <button data-pen="#1f7ae0" class="pen pen-blue" aria-label="Blue pen"></button>
+              <button data-pen="erase" class="pen pen-erase" aria-label="Rubber">🧽</button>
+              <button data-work="clear" class="work-btn">Clear</button>
+              <button data-work="close" class="work-btn work-close" aria-label="Close working area">✕</button>
+            </span>
+          </div>
+          <canvas id="workCanvas"></canvas>
+        </div>
       </div>
 
       <div class="qpanel">
         <div class="qcard" id="qcard">
           <div class="level-chip" id="levelChip"></div>
+          <button class="work-toggle" id="workBtn" aria-pressed="false" aria-label="Working area" title="Write your working">✏️ Working</button>
           <div class="qtext" id="qtext">Get ready!</div>
           <div class="answer-box" id="answerBox" aria-live="polite"></div>
           <div class="feedback" id="feedback" aria-live="polite"></div>
@@ -369,6 +384,10 @@
             <label for="animOn">Animations</label>
             <input type="checkbox" class="toggle" id="animOn">
           </div>
+          <div class="setting-row">
+            <label for="autoWorkOn">Open the ✏️ working area for carrying, borrowing and remainders</label>
+            <input type="checkbox" class="toggle" id="autoWorkOn">
+          </div>
           <h3 class="panel-title">🧑‍🚀 Player name</h3>
           <div class="name-row">
             <input type="text" id="nameInput" maxlength="16" placeholder="Your name" autocomplete="off">
@@ -413,19 +432,20 @@
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
   <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
 
-  <script src="js/accounts.js?v=20261230-182825"></script>
-  <script src="js/storage.js?v=20261230-182825"></script>
-  <script src="js/audio.js?v=20261230-182825"></script>
-  <script src="js/catalog.js?v=20261230-182825"></script>
-  <script src="js/rocket.js?v=20261230-182825"></script>
-  <script src="js/questions.js?v=20261230-182825"></script>
-  <script src="js/adaptive.js?v=20261230-182825"></script>
-  <script src="js/mastery.js?v=20261230-182825"></script>
-  <script src="js/starfield.js?v=20261230-182825"></script>
-  <script src="js/race.js?v=20261230-182825"></script>
-  <script src="js/quests.js?v=20261230-182825"></script>
-  <script src="js/screens.js?v=20261230-182825"></script>
-  <script src="js/login.js?v=20261230-182825"></script>
-  <script src="js/app.js?v=20261230-182825"></script>
+  <script src="js/accounts.js?v=20261230-183633"></script>
+  <script src="js/storage.js?v=20261230-183633"></script>
+  <script src="js/audio.js?v=20261230-183633"></script>
+  <script src="js/catalog.js?v=20261230-183633"></script>
+  <script src="js/rocket.js?v=20261230-183633"></script>
+  <script src="js/questions.js?v=20261230-183633"></script>
+  <script src="js/adaptive.js?v=20261230-183633"></script>
+  <script src="js/mastery.js?v=20261230-183633"></script>
+  <script src="js/starfield.js?v=20261230-183633"></script>
+  <script src="js/scratch.js?v=20261230-183633"></script>
+  <script src="js/race.js?v=20261230-183633"></script>
+  <script src="js/quests.js?v=20261230-183633"></script>
+  <script src="js/screens.js?v=20261230-183633"></script>
+  <script src="js/login.js?v=20261230-183633"></script>
+  <script src="js/app.js?v=20261230-183633"></script>
 </body>
 </html>

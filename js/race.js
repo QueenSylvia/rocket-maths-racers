@@ -236,6 +236,7 @@
     $('numpad').classList.toggle('show-r', !!q.remainder);
     updateLevelChip();
     renderInput();
+    if (window.Scratch) window.Scratch.onQuestion(q);
     S.qStart = performance.now();
     S.accepting = true;
   }
@@ -361,6 +362,7 @@
   }
 
   function start(cfg, h) {
+    if (window.Scratch) window.Scratch.reset();
     clearAll();
     hooks = h || {};
     const data = window.Store.data;
@@ -433,6 +435,7 @@
   }
 
   function endRace() {
+    if (window.Scratch) window.Scratch.hide();
     if (!S || S.over) return;
     const now = performance.now() - S.t0;
     S.over = true;
@@ -473,6 +476,7 @@
   }
 
   function abort() {
+    if (window.Scratch) window.Scratch.hide();
     if (!S) return;
     // Save any AUTO learning that happened before quitting.
     S.over = true;

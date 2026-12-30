@@ -55,7 +55,7 @@
       customSlots: 1,     // how many they can keep (more cost 💠 crystals)
       pace: 1,        // player's typical answer time relative to expected time
       accEst: 0.8,    // running accuracy estimate (used to balance bots)
-      settings: { sfxVol: 0.8, musicVol: 0.45, sfxOn: true, musicOn: true, animations: true },
+      settings: { sfxVol: 0.8, musicVol: 0.45, sfxOn: true, musicOn: true, animations: true, autoWorking: true },
       lastSetup: { group: 'addition', sub: 'add1d', difficulty: 'auto', mode: 'timed', setting: 60 }
     };
   }

@@ -315,17 +315,57 @@
 
   const FIXED_LEVEL = { easy: 2.5, medium: 5, hard: 8 };
 
-  /** Estimate a fair answering time (ms) for a question, used for speed boosts and bots. */
-  function expectedTime(qn) {
-    const digits = qn.answer.replace('R', '').length;
-    let t = 2000 + 900 * (digits - 1);
-    t += { add: 0, sub: 400, mul: 500, div: 1000 }[qn.op];
-    if (qn.carry) t += 1500 * qn.carry;
-    if (qn.missing) t += qn.tens ? 500 : 1000;
-    if (qn.remainder) t += 2500;
-    if (qn.big) t += 1500;
-    if (qn.extra) t += 1200;
+  /*
+   * Typical answer times (ms) for a confident primary-school student, including reading the
+   * question and tapping the answer on a touch keypad. They are used for the speed bonus, the
+   * bots' pace, AUTO levelling and spotting rushed guesses, so they need to be realistic:
+   * a known fact is quick, but carrying, borrowing and remainders need real thinking time.
+   */
+  const BASE_TIME = {
+    add10: 2200, add1d: 2600, add2d_nc: 4500, add2d_c: 6500, add3d: 5500,
+    sub10: 2500, sub1d: 2800, sub2d_nb: 5000, sub2d_b: 8000, sub3d: 6000,
+    mul_tab: 3000, mul1d: 3000, mul_mix_big: 3000,
+    div_basic: 3800, div_rem: 7000, div_mix_big: 3800,
+    miss_add: 3500, miss_sub: 3800, miss_muldiv: 4500,
+    ten_sub: 2200, ten_miss: 2300
+  };
+  const EASY_FACTORS = new Set([0, 1, 2, 5, 10]);
+
+  /** Extra time for times-table facts: ×2, ×5, ×10 are quick; 6–9 and 11–12 take longer. */
+  function factTime(x, y) {
+    if (EASY_FACTORS.has(x) || EASY_FACTORS.has(y)) return -600;
+    let t = 0;
+    if (x >= 6 && y >= 6) t += 900;         // e.g. 7 × 8
+    if (x >= 11 || y >= 11) t += 600;       // 11 and 12 tables
     return t;
+  }
+
+  /** Estimate a fair answering time (ms) for a question. */
+  function expectedTime(qn) {
+    const nums = (qn.text.match(/\d+/g) || []).map(Number);
+    const digits = qn.answer.replace('R', '').length;
+    let t = BASE_TIME[qn.skill] || 4000;
+    t += 300 * (digits - 1);                                   // tapping a longer answer
+    switch (qn.skill) {
+      case 'add1d': case 'sub1d': if (qn.carry) t += 1000; break; // bridging through 10 (8 + 7, 15 − 8)
+      case 'add2d_nc': case 'add2d_c': case 'sub2d_nb': case 'sub2d_b':
+        t += 80 * Math.floor(Math.max(nums[0], nums[1]) / 10);  // bigger tens take a little longer
+        break;
+      case 'add3d': t += qn.carry >= 1.5 ? 3500 : (qn.carry ? 2000 : 0); break;
+      case 'sub3d': t += qn.carry >= 1.5 ? 4500 : (qn.carry ? 3000 : 0); break;
+      case 'mul_tab': case 'mul1d': case 'mul_mix_big': t += factTime(nums[0], nums[1]); break;
+      case 'div_basic': case 'div_mix_big': t += factTime(nums[1], Number(qn.answer)); break;
+      case 'div_rem': t += 300; break;                          // also tapping R
+      case 'miss_add': case 'miss_sub': if (qn.carry) t += 3500; break; // 2-digit missing numbers
+      case 'miss_muldiv': {
+        const [a, b] = nums;
+        t += factTime(a, b) + (qn.op === 'div' ? 800 : 0);
+        break;
+      }
+      default: break;
+    }
+    if (qn.extra) t += 1800;                                   // three numbers to add
+    return Math.max(1500, t);
   }
 
   function concreteFor(subId) {
@@ -349,7 +389,6 @@
         const level = levelFor(concrete);
         const qn = GEN[concrete](level);
         qn.skill = concrete;
-        qn.level = level;
         qn.level = level;
         best = qn;
         if (!recent || !recent.has(qn.text)) break;

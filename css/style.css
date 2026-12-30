@@ -1002,3 +1002,56 @@ body.no-anim .trail-electric .zap:first-child { opacity: 1; }
   .qtext { font-size: 48px; }
   .answer-box { min-height: 60px; font-size: 42px; }
 }
+
+/* ==========================================================================
+   WORKING AREA (written working during a race)
+   ========================================================================== */
+.work-toggle {
+  position: absolute; top: 8px; right: 10px; z-index: 2; padding: 6px 12px; border-radius: 999px;
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  background: #efeaff; color: #4b2fb5; border: 2px solid #cfc3ff;
+}
+.work-toggle.active { background: #4b2fb5; color: #fff; border-color: #4b2fb5; }
+.work-toggle.suggest { animation: workNudge 1.6s ease-in-out infinite; }
+@keyframes workNudge { 50% { box-shadow: 0 0 0 5px rgba(124, 92, 255, 0.35); } }
+body.no-anim .work-toggle.suggest { animation: none; box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.35); }
+#screen-race.practice .track.working { display: block; }
+#screen-race.practice .track.working > :not(.work-pad) { display: none; }
+
+.work-pad {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  background-color: #fffdf6;
+  background-image:
+    linear-gradient(rgba(70, 110, 200, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(70, 110, 200, 0.18) 1px, transparent 1px);
+  background-size: 32px 32px; background-position: -1px 40px;
+  transform: translateY(-104%); transition: transform 0.25s ease-out; pointer-events: none;
+}
+.work-pad.open { transform: none; pointer-events: auto; }
+.work-bar {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 8px; background: rgba(75, 47, 181, 0.92); color: #fff;
+}
+.work-q { font-size: 22px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.work-tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.work-pad .pen {
+  width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.5); padding: 0;
+  cursor: pointer; font-size: 15px; line-height: 1;
+}
+.work-pad .pen.active { border-color: #fff; box-shadow: 0 0 0 3px #ffd43b; }
+.pen-dark { background: #23164f; } .pen-red { background: #e8364f; } .pen-blue { background: #1f7ae0; }
+.pen-erase { background: #fff; }
+.work-btn {
+  font: inherit; font-size: 15px; font-weight: 700; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+  background: #fff; color: #4b2fb5; border: none;
+}
+.work-close { background: #ff8fa3; color: #fff; padding: 5px 11px; }
+#workCanvas { flex: 1 1 auto; width: 100%; min-height: 0; touch-action: none; cursor: crosshair; display: block; }
+
+/* The pad sits over the track, so give the track a little more room while working */
+@media (max-width: 760px) {
+  .work-toggle { font-size: 13px; padding: 4px 9px; top: 6px; right: 8px; }
+  .work-q { font-size: 18px; }
+  .work-pad .pen { width: 26px; height: 26px; }
+  .work-btn { font-size: 13px; padding: 4px 9px; }
+}

@@ -365,6 +365,7 @@
     $('sfxVol').addEventListener('change', () => window.Sound.play('correct'));
     $('musicVol').addEventListener('input', (e) => { st().musicVol = e.target.value / 100; save(); });
     $('animOn').addEventListener('change', (e) => { st().animations = e.target.checked; save(); });
+    $('autoWorkOn').addEventListener('change', (e) => { st().autoWorking = e.target.checked; save(); });
     $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { saveName(e.target.value); toast('✔ Name saved!'); } });
   }
 
@@ -554,6 +555,7 @@
     window.addEventListener('keydown', firstGesture);
     $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
     bindSettings();
+    if (window.Scratch) window.Scratch.init();
     // Keep keyboard focus off the number pad so Enter/Space never double-trigger a key.
     bindNumpad();
     $('importFile').addEventListener('change', (e) => { if (e.target.files[0]) importSave(e.target.files[0]); e.target.value = ''; });

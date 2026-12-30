@@ -1017,6 +1017,7 @@
     $('sfxVol').value = Math.round(st.sfxVol * 100);
     $('musicVol').value = Math.round(st.musicVol * 100);
     $('animOn').checked = st.animations;
+    $('autoWorkOn').checked = st.autoWorking !== false;
     $('nameInput').value = d.name;
     const acc = window.Accounts.get(window.Store.account());
     $('accountName').textContent = acc ? acc.username : '—';
