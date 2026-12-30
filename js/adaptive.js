@@ -27,9 +27,18 @@
 
   function store() { return window.Store.data.ability; }
 
+  // New skills that build on ones the player may already know start from those levels (a little lower)
+  const SEED_FROM = { add3d: ['add2d_nc', 'add2d_c'], sub3d: ['sub2d_nb', 'sub2d_b'] };
+
   function get(skill) {
     const all = store();
-    if (!all[skill]) all[skill] = { level: START_LEVEL, hist: [], since: 0, n: 0, peak: START_LEVEL };
+    if (!all[skill]) {
+      const known = (SEED_FROM[skill] || []).map((k) => all[k]).filter((r) => r && r.n > 0);
+      const start = known.length
+        ? Math.max(MIN, Math.round((known.reduce((sum, r) => sum + r.level, 0) / known.length - 1) * 100) / 100)
+        : START_LEVEL;
+      all[skill] = { level: start, hist: [], since: 0, n: 0, peak: start };
+    }
     return all[skill];
   }
 

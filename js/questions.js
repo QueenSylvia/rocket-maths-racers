@@ -62,6 +62,22 @@
     return q(std(a, 'add', b), a + b, 'add', { carry: 1 });
   }
 
+  /**
+   * 3-digit + 2-digit (only used inside the mixed sets, to pull ideas together):
+   * easy levels never carry (342 + 25), then the ones carry (347 + 28),
+   * and the hardest carry into the hundreds too (365 + 48).
+   */
+  function add3d(L) {
+    const h = ri(1, 8);
+    let ta, tb, ua, ub;
+    if (L < 4) { ta = ri(0, 7); tb = ri(1, 8 - ta); ua = ri(0, 8); ub = ri(0, 9 - ua); }
+    else if (L < 7 || chance(0.4)) { ta = ri(0, 7); tb = ri(1, 8 - ta); ua = ri(1, 9); ub = ri(Math.max(1, 10 - ua), 9); }
+    else { ta = ri(3, 9); tb = ri(Math.max(1, 10 - ta), 9); ua = ri(0, 9); ub = ri(0, 9); }
+    const a = h * 100 + ta * 10 + ua, b = tb * 10 + ub;
+    const carry = (ua + ub >= 10 ? 1 : 0) + (ta + tb + (ua + ub >= 10 ? 1 : 0) >= 10 ? 0.5 : 0);
+    return q(std(a, 'add', b), a + b, 'add', { carry, big: true });
+  }
+
   // ---------- SUBTRACTION ----------
   function sub10(L) {
     const maxA = L < 3 ? ri(4, 6) : (L < 5 ? ri(6, 10) : 10);
@@ -98,6 +114,21 @@
     const ua = ri(0, 8), ub = ri(ua + 1, 9);                   // ones need borrowing
     const a = ta * 10 + ua, b = tb * 10 + ub;
     return q(std(a, 'sub', b), a - b, 'sub', { carry: 1 });
+  }
+
+  /**
+   * 3-digit − 2-digit (only used inside the mixed sets): easy levels never borrow (487 − 23),
+   * then the ones borrow (452 − 27), and the hardest go back across a hundred (423 − 58).
+   */
+  function sub3d(L) {
+    const h = ri(2, 9);
+    let ta, tb, ua, ub;
+    if (L < 4) { ta = ri(2, 9); tb = ri(1, ta); ua = ri(0, 9); ub = ri(0, ua); }
+    else if (L < 7 || chance(0.4)) { ta = ri(2, 9); tb = ri(1, ta - 1); ua = ri(0, 8); ub = ri(ua + 1, 9); }
+    else { ta = ri(0, 7); tb = ri(ta + 1, 9); ua = ri(0, 9); ub = ri(0, 9); }
+    const a = h * 100 + ta * 10 + ua, b = tb * 10 + ub;
+    const borrow = (ub > ua ? 1 : 0) + (tb + (ub > ua ? 1 : 0) > ta ? 0.5 : 0);
+    return q(std(a, 'sub', b), a - b, 'sub', { carry: borrow, big: true });
   }
 
   // ---------- MULTIPLICATION ----------
@@ -214,8 +245,8 @@
 
   // ---------- Category definitions ----------
   const GEN = {
-    add10, add1d, add2d_nc: add2dNoCarry, add2d_c: add2dCarry,
-    sub10, sub1d, sub2d_nb: sub2dNoBorrow, sub2d_b: sub2dBorrow,
+    add10, add1d, add2d_nc: add2dNoCarry, add2d_c: add2dCarry, add3d,
+    sub10, sub1d, sub2d_nb: sub2dNoBorrow, sub2d_b: sub2dBorrow, sub3d,
     mul_tab: mulTables, mul1d, mul_mix_big: mulMixed,
     div_basic: divBasic, div_rem: divRemainder, div_mix_big: divMixed,
     miss_add: missAdd, miss_sub: missSub, miss_muldiv: missMulDiv,
@@ -228,14 +259,14 @@
       { id: 'add1d', name: 'Single-digit addition', example: '7 + 8' },
       { id: 'add2d_nc', name: 'Double-digit, no carrying', example: '34 + 25' },
       { id: 'add2d_c', name: 'Double-digit with carrying', example: '47 + 38' },
-      { id: 'add_mix', name: 'Mixed addition', example: 'All kinds of +', pool: ['add10', 'add1d', 'add2d_nc', 'add2d_c'] }
+      { id: 'add_mix', name: 'Mixed addition', example: 'All kinds of +, even 345 + 28', pool: ['add10', 'add1d', 'add2d_nc', 'add2d_c', 'add3d'] }
     ] },
     { id: 'subtraction', name: 'Subtraction', icon: '−', colour: '#4dabf7', subs: [
       { id: 'sub10', name: 'Subtraction within 10', example: '9 − 4' },
       { id: 'sub1d', name: 'Single-digit subtraction', example: '15 − 7' },
       { id: 'sub2d_nb', name: 'Double-digit, no borrowing', example: '68 − 25' },
       { id: 'sub2d_b', name: 'Double-digit with borrowing', example: '52 − 27' },
-      { id: 'sub_mix', name: 'Mixed subtraction', example: 'All kinds of −', pool: ['sub10', 'sub1d', 'sub2d_nb', 'sub2d_b'] }
+      { id: 'sub_mix', name: 'Mixed subtraction', example: 'All kinds of −, even 452 − 27', pool: ['sub10', 'sub1d', 'sub2d_nb', 'sub2d_b', 'sub3d'] }
     ] },
     { id: 'multiplication', name: 'Multiplication', icon: '×', colour: '#51cf66', subs: [
       { id: 'mul_tab', name: 'Times tables', example: '6 × 7' },
@@ -260,9 +291,9 @@
     ] },
     { id: 'mixed', name: 'Mixed', icon: '🎲', colour: '#cc5de8', subs: [
       { id: 'mix_all', name: 'Everything mixed!', example: '+ − × ÷',
-        pool: ['add10', 'add1d', 'add2d_nc', 'add2d_c', 'sub10', 'sub1d', 'sub2d_nb', 'sub2d_b', 'mul_tab', 'mul1d', 'div_basic', 'div_rem'] },
+        pool: ['add10', 'add1d', 'add2d_nc', 'add2d_c', 'add3d', 'sub10', 'sub1d', 'sub2d_nb', 'sub2d_b', 'sub3d', 'mul_tab', 'mul1d', 'div_basic', 'div_rem'] },
       { id: 'mix_addsub', name: 'Add & subtract', example: '+ and −',
-        pool: ['add1d', 'add2d_nc', 'add2d_c', 'sub1d', 'sub2d_nb', 'sub2d_b'] },
+        pool: ['add1d', 'add2d_nc', 'add2d_c', 'add3d', 'sub1d', 'sub2d_nb', 'sub2d_b', 'sub3d'] },
       { id: 'mix_muldiv', name: 'Times & divide', example: '× and ÷',
         pool: ['mul_tab', 'mul1d', 'div_basic', 'div_rem'] }
     ] }
@@ -270,12 +301,14 @@
 
   // Names for the hidden "big number" generators used inside mixed sets
   const HIDDEN = {
-    mul_mix_big: '11 and 12 times tables', div_mix_big: 'Dividing with 11 and 12'
+    mul_mix_big: '11 and 12 times tables', div_mix_big: 'Dividing with 11 and 12',
+    add3d: '3-digit + 2-digit', sub3d: '3-digit − 2-digit'
   };
+  const HIDDEN_GROUP = { mul_mix_big: 'multiplication', div_mix_big: 'division', add3d: 'addition', sub3d: 'subtraction' };
 
   const SUB_INDEX = {};
   GROUPS.forEach((g) => g.subs.forEach((s) => { SUB_INDEX[s.id] = Object.assign({ group: g.id }, s); }));
-  Object.keys(HIDDEN).forEach((k) => { SUB_INDEX[k] = { id: k, name: HIDDEN[k], group: k.startsWith('mul') ? 'multiplication' : 'division', hidden: true }; });
+  Object.keys(HIDDEN).forEach((k) => { SUB_INDEX[k] = { id: k, name: HIDDEN[k], group: HIDDEN_GROUP[k], hidden: true }; });
 
   /** Concrete skills that have their own generator (and their own AUTO ability level). */
   const CONCRETE = Object.keys(GEN);
