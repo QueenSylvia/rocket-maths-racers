@@ -146,7 +146,7 @@
       if (ms && ms.mastered) {
         lvl += ms.review
           ? '<span class="sub-mastered review" title="You haven\'t raced this for a while, so this race gives full stars">🔁 Review: full ⭐</span>'
-          : '<span class="sub-mastered" title="You\'re at your best here, so races give fewer stars">👑 Mastered · fewer ⭐</span>';
+          : '<span class="sub-mastered" title="You\'re at your best here (level ' + ms.masteredLevel + '), so races give fewer stars">👑 Mastered · fewer ⭐</span>';
       }
       return `<button class="sub-card ${s.id === setup.sub ? 'active' : ''}" data-sub="${s.id}" style="--c:${group.colour}">` +
         `<span class="sub-name">${s.name}</span><span class="sub-example">${s.example}</span>${lvl}</button>`;
@@ -298,7 +298,8 @@
       at: Date.now(), day: window.Store.todayStr(), sub: r.cfg.sub, difficulty: r.cfg.difficulty,
       mode: r.cfg.mode, setting: r.cfg.setting, attempted: r.attempted, correct: r.correct,
       acc: r.accuracy, avgTime: r.avgTime, duration: r.duration, position: practice ? null : r.position, points: points - quests.points,
-      bestCombo: r.bestCombo || 0
+      bestCombo: r.bestCombo || 0,
+      level: window.Mastery ? window.Mastery.raceLevel(r) : null // difficulty level the questions were asked at
     });
     if (d.history.length > 100) d.history.splice(0, d.history.length - 100);
     window.Store.save();

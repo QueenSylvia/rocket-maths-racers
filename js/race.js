@@ -293,7 +293,7 @@
     S.lastSubmit = performance.now() - S.t0;
     const p = S.player;
     p.answered++;
-    S.log.push({ skill: q.skill, correct, time: t, expected: q.expected, text: q.text });
+    S.log.push({ skill: q.skill, correct, time: t, expected: q.expected, text: q.text, level: q.level });
 
     // Update the AUTO ability estimate (only AUTO races change the level).
     const res = window.Adaptive.record(q.skill, correct, t, q.expected, S.difficulty === 'auto');

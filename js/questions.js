@@ -356,6 +356,7 @@
         const qn = GEN[concrete](level);
         qn.skill = concrete;
         qn.level = level;
+        qn.level = level;
         best = qn;
         if (!recent || !recent.has(qn.text)) break;
       }
