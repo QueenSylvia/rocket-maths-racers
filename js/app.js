@@ -146,7 +146,7 @@
       if (ms && ms.mastered) {
         lvl += ms.review
           ? '<span class="sub-mastered review" title="You haven\'t raced this for a while, so this race gives full stars">🔁 Review: full ⭐</span>'
-          : '<span class="sub-mastered" title="You\'re at your best here (level ' + ms.masteredLevel + '), so races give fewer stars">👑 Mastered · fewer ⭐</span>';
+          : '<span class="sub-mastered" title="You\'re at your best here (level ' + ms.masteredLevel + '), so each race in a row gives fewer stars (at least ' + window.Mastery.MIN_STARS + '). Come back after a few days for full stars, or try something harder!">👑 Mastered · ⭐ ' + Math.round(ms.share * 100) + '%</span>';
       }
       return `<button class="sub-card ${s.id === setup.sub ? 'active' : ''}" data-sub="${s.id}" style="--c:${group.colour}">` +
         `<span class="sub-name">${s.name}</span><span class="sub-example">${s.example}</span>${lvl}</button>`;
@@ -256,8 +256,8 @@
     if (!practice && r.attempted > 0 && window.Mastery) {
       mastery = window.Mastery.status(d, r.cfg.sub, r.cfg.difficulty);
       if (mastery.mastered && !mastery.review && points > 0) {
-        const cut = Math.round(points * (1 - window.Mastery.STAR_SHARE));
-        breakdown.push(['👑 Mastered skill: fewer stars. Try something harder for full stars!', -cut]);
+        const cut = points - window.Mastery.keptStars(points, mastery.repeats);
+        if (cut > 0) breakdown.push([`👑 Mastered skill (${Math.round(mastery.share * 100)}% stars, at least ${window.Mastery.MIN_STARS}). Try something harder for full stars!`, -cut]);
         points -= cut;
       } else if (mastery.review) {
         breakdown.push(['🔁 Review race: full stars for coming back!', 0]);
@@ -299,7 +299,8 @@
       mode: r.cfg.mode, setting: r.cfg.setting, attempted: r.attempted, correct: r.correct,
       acc: r.accuracy, avgTime: r.avgTime, duration: r.duration, position: practice ? null : r.position, points: points - quests.points,
       bestCombo: r.bestCombo || 0,
-      level: window.Mastery ? window.Mastery.raceLevel(r) : null // difficulty level the questions were asked at
+      level: window.Mastery ? window.Mastery.raceLevel(r) : null, // difficulty level the questions were asked at
+      mastered: !!(mastery && mastery.mastered && !mastery.review) // gave fewer stars because the skill is mastered
     });
     if (d.history.length > 100) d.history.splice(0, d.history.length - 100);
     window.Store.save();

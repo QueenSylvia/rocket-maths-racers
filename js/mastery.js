@@ -27,7 +27,19 @@
   const NEAR_BEST = 1.15;    // typical time within 15% of their best time
   const EACH_NEAR = 1.3;     // and no race more than 30% slower than their best
   const REVIEW_DAYS = 3;     // away this long → full stars again
-  const STAR_SHARE = 0.6;    // mastered races give 60% of the race stars (e.g. 250 → 150)
+  // Each mastered race in a row on a skill gives a smaller share of the race stars:
+  // 70%, then 60%, 50%, 40%, and 30% from then on, but never fewer than MIN_STARS.
+  // e.g. a 250-star race gives 175, 150, 125, 100, then 75. A review race (3+ days away) gives
+  // full stars and starts the count again.
+  const SHARES = [0.7, 0.6, 0.5, 0.4, 0.3];
+  const MIN_STARS = 75;
+  const STAR_SHARE = SHARES[0];
+
+  /** Stars kept from a race worth `points`, after `repeats` mastered races already played. */
+  function keptStars(points, repeats) {
+    const share = SHARES[Math.min(repeats, SHARES.length - 1)];
+    return Math.min(points, Math.max(MIN_STARS, Math.round(points * share)));
+  }
 
   const median = (xs) => {
     const s = xs.slice().sort((a, b) => a - b);
@@ -58,9 +70,17 @@
   /** Is one level band mastered? `races` are newest first and all in that band. */
   function bandMastered(races) {
     if (races.length < GAMES) return null;
-    const recent = races.slice(0, GAMES);
-    const days = new Set(recent.map((h) => h.day || new Date(h.at).toDateString())).size;
-    if (days < MIN_DAYS) return null;
+    // The latest 8 races, reaching further back if needed until they cover 3 different days
+    // (so playing lots in one day doesn't stop a skill counting as mastered)
+    const dayOf = (h) => h.day || new Date(h.at).toDateString();
+    const recent = [];
+    const days = new Set();
+    for (const h of races) {
+      recent.push(h);
+      days.add(dayOf(h));
+      if (recent.length >= GAMES && days.size >= MIN_DAYS) break;
+    }
+    if (recent.length < GAMES || days.size < MIN_DAYS) return null;
     const good = races.filter((h) => h.acc >= 0.9);
     if (!good.length) return null;
     const best = Math.min(...good.map((h) => h.avgTime));
@@ -76,7 +96,7 @@
    */
   function status(d, sub, difficulty) {
     const level = playLevel(sub, difficulty);
-    const out = { mastered: false, review: false, level, masteredLevel: null, best: null, typical: null, lastAt: null };
+    const out = { mastered: false, review: false, level, masteredLevel: null, best: null, typical: null, lastAt: null, repeats: 0, share: 1 };
     const races = (d.history || [])
       .filter((h) => h.sub === sub && h.mode !== 'practice' && h.attempted >= 5 && h.avgTime > 0 && levelOf(h) != null)
       .reverse();
@@ -95,8 +115,14 @@
     const seen = races.filter((h) => band(levelOf(h)) >= target);
     out.lastAt = seen.length ? seen[0].at : null;
     out.review = out.lastAt != null && (Date.now() - out.lastAt) >= REVIEW_DAYS * 86400000;
+    // How many mastered (reduced-star) races on this skill they've played lately, without a break
+    if (!out.review) {
+      const since = Date.now() - REVIEW_DAYS * 86400000;
+      out.repeats = (d.history || []).filter((h) => h.sub === sub && h.mastered && h.at >= since).length;
+      out.share = SHARES[Math.min(out.repeats, SHARES.length - 1)];
+    }
     return out;
   }
 
-  window.Mastery = { status, raceLevel, playLevel, STAR_SHARE, REVIEW_DAYS };
+  window.Mastery = { status, raceLevel, playLevel, keptStars, STAR_SHARE, SHARES, MIN_STARS, REVIEW_DAYS };
 })();
