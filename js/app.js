@@ -289,7 +289,7 @@
     d.pointsEarned += points;
 
     // --- daily quests (rewards are added straight to the balance) ---
-    const quests = window.Quests.record(r, points);
+    const quests = window.Quests.record(r, points, { pb: pbs.some((x) => x.isNew && x.prev != null) });
     quests.completed.forEach((q) => breakdown.push([`📋 Quest: ${window.Quests.text(q)}`, window.Quests.QUEST_POINTS]));
     if (quests.allDone) breakdown.push(['🎉 All daily quests done!', window.Quests.ALL_DONE_POINTS]);
     points += quests.points;

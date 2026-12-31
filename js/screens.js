@@ -652,7 +652,7 @@
     const pct = Math.min(100, (q.progress / q.target) * 100);
     const count = q.target > 1 ? `${Math.min(q.progress, q.target).toLocaleString()} / ${q.target.toLocaleString()}` : (q.done ? 'Done!' : 'Not yet');
     return `<div class="quest ${q.done ? 'done' : ''}"><span class="quest-icon">${q.done ? '✅' : window.Quests.icon(q)}</span>` +
-      `<div class="quest-body"><b>${window.Quests.text(q)}</b><span class="bar"><i style="width:${pct}%"></i></span><small>${count}</small></div>` +
+      `<div class="quest-body"><b>${window.Quests.text(q)}</b>${window.Quests.note(q) && !q.done ? `<small class="quest-note">${window.Quests.note(q)}</small>` : ''}<span class="bar"><i style="width:${pct}%"></i></span><small>${count}</small></div>` +
       `<span class="quest-reward">${q.done ? '✔' : '+' + window.Quests.QUEST_POINTS + ' ⭐'}</span></div>`;
   }
 
