@@ -52,7 +52,8 @@
       combo: median(recent.filter((h) => h.bestCombo != null).map((h) => h.bestCombo)) || 4,
       winRate: races.length >= 3 ? races.filter((h) => h.position === 1).length / races.length : 0.3,
       usesAuto: recent.some((h) => h.difficulty === 'auto'),
-      groupsPlayed: recent.map((h) => groupOf(h.sub))
+      groupsPlayed: recent.map((h) => groupOf(h.sub)),
+      readyForMixed: readyForMixed(d)
     };
   }
 
@@ -103,9 +104,38 @@
   const MODES = {
     timed: 'Play a ⏱️ timed race',
     count: 'Play a 🎯 question race',
-    practice: 'Do a 📚 Maths Practice session'
+    practice: 'Do a 📚 practice session'
   };
-  const AT_LEVEL = 'At your level: AUTO, or a difficulty that matches how good you are. 8+ questions, not on a 👑 mastered skill.';
+
+  // ---------- Help text (the ❓ button): short, simple sentences for kids ----------
+  const atLevelHelp = (questions = 8) => [
+    'This only counts in a race that is <b>right for you</b>:',
+    '🤖 Pick <b>AUTO</b>, or a level that isn\'t too easy for you.',
+    `🔢 The race needs at least <b>${questions} questions</b>.`,
+    '👑 It can\'t be a skill you\'ve already <b>mastered</b> (it has a crown).'
+  ];
+  const AT_LEVEL = atLevelHelp(8);
+
+  /** The games that count for a maths section, e.g. Mixed: Everything mixed, Add & subtract… */
+  function sectionGames(groupId) {
+    const g = window.Questions.GROUPS.find((x) => x.id === groupId);
+    return g ? g.subs.map((s) => s.name) : [];
+  }
+
+  /** Has the player mastered at least one skill in a section (at any difficulty)? */
+  function masteredIn(d, groupId) {
+    if (!window.Mastery) return false;
+    const g = window.Questions.GROUPS.find((x) => x.id === groupId);
+    if (!g) return false;
+    const played = new Set((d.history || []).map((h) => h.sub + '|' + h.difficulty));
+    return g.subs.some((s) => ['auto', 'easy', 'medium', 'hard'].some((diff) =>
+      played.has(s.id + '|' + diff) && window.Mastery.status(d, s.id, diff).mastered));
+  }
+
+  /** Mixed is for pulling everything together, so it only comes up once every other section has a mastered skill. */
+  function readyForMixed(d) {
+    return window.Questions.GROUPS.filter((g) => g.id !== 'mixed').every((g) => masteredIn(d, g.id));
+  }
 
   /**
    * Quest makers.
@@ -116,14 +146,19 @@
   const TYPES = {
     // --- play (new players) ---
     races: { kind: 'play', icon: '🏁', make: (p) => ({ target: p.games >= 10 ? 3 : 2 }),
-      text: (q) => `Finish ${q.target} races` },
+      text: (q) => `Finish ${q.target} races`,
+      help: () => ['Finish races in any section, on any level.', 'Each race needs at least 3 questions answered.'] },
     mode: { kind: 'play', icon: '🎮', make: (p, r) => ({ param: ['timed', 'count', 'practice'][Math.floor(r() * 3)], target: 1 }),
-      text: (q) => MODES[q.param] },
+      text: (q) => MODES[q.param],
+      help: (q) => [q.param === 'timed' ? 'Pick a ⏱️ timed race (like 1 minute) on the mission screen.'
+        : q.param === 'count' ? 'Pick a 🎯 question race (like 10 questions) on the mission screen.'
+          : 'Tap 📚 Maths Practice on the main menu.', 'Any section and any level counts. Answer at least 3 questions.'] },
 
     // --- effort ---
     group: { kind: 'effort', icon: '🧮',
       make: (p, r) => {
-        const groups = window.Questions.GROUPS.map((g) => g.id);
+        // 🎲 Mixed pulls everything together, so only offer it once every section has a mastered skill
+        const groups = window.Questions.GROUPS.map((g) => g.id).filter((g) => g !== 'mixed' || p.readyForMixed);
         // Prefer a kind of maths they haven't played much lately; needs a few good answers too
         const counts = groups.map((g) => p.groupsPlayed.filter((x) => x === g).length);
         const least = Math.min(...counts);
@@ -133,37 +168,53 @@
       text: (q) => {
         const g = window.Questions.GROUPS.find((x) => x.id === q.param);
         return q.v === 2 ? `Get ${q.target} answers right in ${g ? g.name : q.param}` : `Play a game of ${g ? g.name : q.param}`;
+      },
+      help: (q) => {
+        const g = window.Questions.GROUPS.find((x) => x.id === q.param);
+        const name = g ? `${g.icon} ${g.name}` : q.param;
+        return [`Play any game from the <b>${name}</b> section. These all count:`,
+          ...sectionGames(q.param).map((n) => `• ${n}`),
+          q.v === 2 ? 'Every right answer adds 1. Races and practice both count!' : 'Finish one game of it.'];
       } },
     correct: { kind: 'effort', icon: '✅',
       make: (p) => ({ target: clamp(roundTo(p.correct * 3.5, 5), 25, 150) }),
-      text: (q) => `Get ${q.target} answers right today` },
+      text: (q) => `Get ${q.target} answers right today`,
+      help: () => ['Every right answer you get today adds 1.', 'Any section, any level, races and practice all count!'] },
     points: { kind: 'effort', icon: '⭐',
       // About 4 races' worth of the stars they usually earn (only stars from races count, not quest rewards)
       make: (p) => ({ target: clamp(roundTo(p.points * 4, 25), 250, 3000) }),
-      text: (q) => `Earn ${q.target} ⭐ points from games today` },
+      text: (q) => `Earn ${q.target} ⭐ from games today`,
+      help: () => ['Add up the ⭐ you win in your games today.', 'The ⭐ you get for finishing quests don\'t count, only the ones from playing.'] },
     tricky: { kind: 'effort', icon: '🧠',
       make: (p) => ({ target: p.games >= 10 ? 15 : 8 }),
-      text: (q) => `Get ${q.target} tricky questions right (carrying, borrowing, remainders, 3-digit or ×11–12)` },
+      text: (q) => `Get ${q.target} tricky questions right`,
+      help: () => ['Tricky questions are the ones that need extra thinking:',
+        '• Adding with carrying, like 47 + 38', '• Taking away with borrowing, like 52 − 27',
+        '• Big numbers, like 345 + 28', '• Dividing with a remainder, like 17 ÷ 5', '• The 11 and 12 times tables',
+        'Tip: the ✏️ working pad can help!'] },
 
     // --- challenge (only at your level) ---
     win: { kind: 'challenge', icon: '🏆', make: (p) => (p.winRate >= 0.25 || p.games >= 10 ? { param: 1, target: 1 } : { param: 3, target: 1 }),
-      text: (q) => (q.param === 1 ? 'Win a race at your level (1st place)' : 'Finish in the top 3 at your level'), note: AT_LEVEL },
+      text: (q) => (q.param === 1 ? 'Win a race 🥇 at your level' : 'Come in the top 3 at your level'), help: () => AT_LEVEL },
     winRow: { kind: 'challenge', icon: '🥇', make: (p) => ({ target: p.winRate >= 0.7 ? 3 : 2 }),
-      text: (q) => `Win ${q.target} races in a row at your level`, note: AT_LEVEL + ' A race you don\'t win starts the count again.' },
+      text: (q) => `Win ${q.target} races in a row at your level`, help: () => [...AT_LEVEL, '🔁 If you don\'t win a race, the count starts again from 0.'] },
     speed: { kind: 'challenge', icon: '⚡',
       // About 10% quicker than the player's usual speed, compared with each question's typical time
       make: (p) => ({ param: Math.round(clamp(p.pace * 0.9, 0.45, 2.2) * 100) / 100, target: 1, v: 2 }),
-      text: (q) => (q.v === 2 ? 'Answer about 10% faster than your usual speed in a race at your level (80%+ right)' : `Finish a race answering in under ${q.param}s per question`), note: AT_LEVEL },
+      text: (q) => (q.v === 2 ? 'Be a bit faster than usual in a race' : `Finish a race answering in under ${q.param}s per question`),
+      help: () => ['Answer a little bit quicker than you normally do.', 'Harder questions get more time, so any section is fair.', '✅ You also need to get at least 8 out of 10 right.', ...AT_LEVEL] },
     accuracy: { kind: 'challenge', icon: '🎯',
       make: (p) => ({ param: clamp(roundTo(p.acc * 100, 5) + 5, 80, 100), target: 1 }),
-      text: (q) => (q.param >= 100 ? 'Get every answer right in a race at your level' : `Get ${q.param}% or more right in a race at your level`), note: AT_LEVEL },
+      text: (q) => (q.param >= 100 ? 'Get every answer right in a race' : `Get ${q.param}% right in a race`),
+      help: (q) => [q.param >= 100 ? 'Get every single answer right in one race.' : `Get at least ${q.param} out of every 100 right (about ${Math.round(q.param / 10)} out of 10).`,
+        ...atLevelHelp(10)] },
     combo: { kind: 'challenge', icon: '🔥',
       make: (p) => ({ target: clamp(Math.round(p.combo) + 3, 6, 25) }),
-      text: (q) => `Get ${q.target} answers right in a row in a race at your level`, note: AT_LEVEL },
+      text: (q) => `Get ${q.target} right in a row`, help: (q) => [`Get ${q.target} answers right one after another, with no mistakes in between.`, ...AT_LEVEL] },
     levelUp: { kind: 'challenge', icon: '⬆️', needsAuto: true, make: () => ({ target: 1 }),
-      text: () => 'Go up an AUTO level in any skill', note: 'Play on AUTO and keep answering well: you move up after a run of good answers.' },
+      text: () => 'Go up a level on AUTO', help: () => ['Pick 🤖 AUTO on the mission screen.', 'Keep getting answers right and AUTO moves you up a level!', 'Any section counts.'] },
     pb: { kind: 'challenge', icon: '🌟', make: () => ({ target: 1 }),
-      text: () => 'Beat one of your personal bests at your level', note: AT_LEVEL }
+      text: () => 'Beat one of your best scores', help: () => ['Beat a record you set before, like your fastest time, most right answers, best accuracy or best place.', 'It has to be a game you\'ve played before.', ...AT_LEVEL] }
   };
 
   /**
@@ -274,7 +325,7 @@
 
   const text = (q) => TYPES[q.type].text(q);
   const icon = (q) => TYPES[q.type].icon;
-  const note = (q) => TYPES[q.type].note || '';
+  const help = (q) => (TYPES[q.type].help ? TYPES[q.type].help(q) : []);
 
   /** Time until the quests reset at midnight, like "5h 12m". */
   function timeLeft() {
@@ -284,5 +335,5 @@
     return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
   }
 
-  window.Quests = { ensure, record, text, icon, note, timeLeft, generate, profile, atLevel, challengeRace, QUEST_POINTS, ALL_DONE_POINTS, ALL_DONE_CRYSTALS };
+  window.Quests = { ensure, record, text, icon, help, readyForMixed, timeLeft, generate, profile, atLevel, challengeRace, QUEST_POINTS, ALL_DONE_POINTS, ALL_DONE_CRYSTALS };
 })();

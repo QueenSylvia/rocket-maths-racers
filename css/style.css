@@ -742,7 +742,14 @@ li.minus b { color: #ffa8a8; }
 .quest-icon, .perk-icon { font-size: 30px; flex: none; }
 .quest-body { flex: 1; display: flex; flex-direction: column; gap: 5px; text-align: left; }
 .quest-body small { color: var(--muted); }
-.quest-body small.quest-note { font-size: 13px; line-height: 1.3; opacity: 0.85; }
+.quest-help {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 4px; padding: 0; vertical-align: middle;
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.15); color: #fff;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.quest-help:hover { background: rgba(255, 255, 255, 0.3); }
+.quest-help-text { text-align: left; }
+.quest-help-text p { margin: 6px 0; line-height: 1.4; }
 .quest-reward { flex: none; font-weight: 800; text-align: right; color: var(--yellow); }
 .quest.done .quest-reward { color: #8cf5a8; font-size: 22px; }
 .quest-bonus { background: linear-gradient(135deg, rgba(94, 231, 255, 0.16), rgba(179, 136, 255, 0.2)); border-color: rgba(179, 136, 255, 0.6); }

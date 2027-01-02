@@ -648,12 +648,25 @@
   }
 
   // ---------------- DAILY QUESTS ----------------
-  function questCard(q) {
+  function questCard(q, i) {
     const pct = Math.min(100, (q.progress / q.target) * 100);
     const count = q.target > 1 ? `${Math.min(q.progress, q.target).toLocaleString()} / ${q.target.toLocaleString()}` : (q.done ? 'Done!' : 'Not yet');
     return `<div class="quest ${q.done ? 'done' : ''}"><span class="quest-icon">${q.done ? '✅' : window.Quests.icon(q)}</span>` +
-      `<div class="quest-body"><b>${window.Quests.text(q)}</b>${window.Quests.note(q) && !q.done ? `<small class="quest-note">${window.Quests.note(q)}</small>` : ''}<span class="bar"><i style="width:${pct}%"></i></span><small>${count}</small></div>` +
+      `<div class="quest-body"><b>${window.Quests.text(q)}` +
+      (window.Quests.help(q).length ? ` <button class="quest-help" data-action="quest-help" data-idx="${i}" aria-label="What does this quest mean?">?</button>` : '') +
+      `</b><span class="bar"><i style="width:${pct}%"></i></span><small>${count}</small></div>` +
       `<span class="quest-reward">${q.done ? '✔' : '+' + window.Quests.QUEST_POINTS + ' ⭐'}</span></div>`;
+  }
+
+  /** The ❓ button on a quest: explains it in simple words. */
+  function questHelp(i) {
+    const q = window.Quests.ensure().list[i];
+    if (!q) return;
+    window.App.modal({
+      title: `${window.Quests.icon(q)} ${window.Quests.text(q)}`,
+      html: `<div class="quest-help-text">${window.Quests.help(q).map((line) => `<p>${line}</p>`).join('')}</div>`,
+      buttons: [{ label: 'Got it! 👍', cls: 'btn-green' }]
+    });
   }
 
   function renderQuests() {
@@ -663,7 +676,7 @@
     const done = qs.list.filter((q) => q.done).length;
     $('questsTimer').textContent = `New quests in ${Q.timeLeft()}`;
     $('questsCrystals').textContent = `💠 ${d.crystals || 0}`;
-    $('questList').innerHTML = qs.list.map(questCard).join('') +
+    $('questList').innerHTML = qs.list.map((q, i) => questCard(q, i)).join('') +
       `<div class="quest quest-bonus ${qs.allDone ? 'done' : ''}"><span class="quest-icon">${qs.allDone ? '🎉' : '🎁'}</span>` +
       `<div class="quest-body"><b>${qs.allDone ? 'All quests done! See you tomorrow!' : 'Finish all 3 quests'}</b>` +
       `<span class="bar"><i style="width:${(done / 3) * 100}%"></i></span><small>${done} / 3 quests</small></div>` +
@@ -1039,7 +1052,7 @@
   window.Screens = {
     renderMenu, renderResults, renderGarage, garageClick, toggleStar, openGoal, goals,
     openBundle, bundleBuy, leaveGarage, tryOnPrompt, discardTryOn,
-    renderQuests, buyPerk, openCosmic, customDriverPrompt, setCustomDriver, useCustomDriver, deleteCustomDriver, newCustomDriver, renderStreak, moveCalendar, renderStats, renderSettings,
+    renderQuests, questHelp, buyPerk, openCosmic, customDriverPrompt, setCustomDriver, useCustomDriver, deleteCustomDriver, newCustomDriver, renderStreak, moveCalendar, renderStats, renderSettings,
     fmtDuration
   };
 })();

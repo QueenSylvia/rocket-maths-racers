@@ -417,6 +417,7 @@
     switch (t.dataset.action) {
       case 'star': window.Screens.toggleStar(t.dataset.star); break;
       case 'buy-perk': window.Screens.buyPerk(t.dataset.perk); break;
+      case 'quest-help': window.Sound.play('click'); window.Screens.questHelp(Number(t.dataset.idx)); break;
       case 'cosmic-item': window.Sound.play('click'); window.Screens.openCosmic(t.dataset.cslot, t.dataset.cid); break;
       case 'custom-pic': $('customPicFile').click(); break;
       case 'custom-use': window.Screens.useCustomDriver(Number(t.dataset.idx)); break;
