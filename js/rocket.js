@@ -70,7 +70,19 @@
   }
 
   // Decorations painted onto the body (clipped to the body shape)
+  // The new eyes and mouths are drawn around x 95–106, then nudged back onto the nose cone,
+  // where it is wide enough for both eyes (like Googly Eyes).
+  const FACE_SHIFT = {
+    sparkleEyes: -7, lashEyes: -7, heartEyes: -7, starEyes: -7, sleepyEyes: -7, winkEyes: -7, fierceEyes: -7, coolShades: -7,
+    bigGrin: -5, tongueOut: -5, surprised: -5, kissLips: -5, vampireFangs: -5, bunnyTeeth: -5, smirk: -5, moustache: -5
+  };
+
   function bodyDecoration(id, accent) {
+    const art = bodyDecorationArt(id, accent);
+    return FACE_SHIFT[id] ? `<g transform="translate(${FACE_SHIFT[id]} 0)">${art}</g>` : art;
+  }
+
+  function bodyDecorationArt(id, accent) {
     switch (id) {
       case 'stripes':
         return `<rect x="34" y="14" width="6" height="40" fill="${accent}" opacity=".9"/><rect x="44" y="14" width="4" height="40" fill="${accent}" opacity=".9"/>`;
@@ -94,8 +106,35 @@
       }
       case 'eyes':
         return `<circle cx="86" cy="27" r="5" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="87.5" cy="28" r="2.4" fill="#111"/>` +
-               `<circle cx="96" cy="30" r="4" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="97" cy="31" r="2" fill="#111"/>` +
-               `<path d="M84 41 Q91 46 98 40" stroke="#222" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+               `<circle cx="96" cy="30" r="4" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="97" cy="31" r="2" fill="#111"/>`;
+      // ---- Eyes (face layer): left eye about (95, 29), right eye about (104, 29) ----
+      case 'sparkleEyes':
+        return [[95, 29], [104.5, 29]].map(([x, y]) =>
+          `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="4" fill="#2b1055"/><ellipse cx="${x}" cy="${y + 1.2}" rx="2.2" ry="2.4" fill="#7b5cd6"/>` +
+          `<circle cx="${x - 1}" cy="${y - 1.5}" r="1.3" fill="#fff"/><circle cx="${x + 1.2}" cy="${y + 1.6}" r=".6" fill="#fff"/>`).join('');
+      case 'lashEyes':
+        return [[95, 29.5, -1], [104.5, 29.5, 1]].map(([x, y, s]) =>
+          `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="3" fill="#fff" stroke="#2b1055" stroke-width=".8"/><circle cx="${x}" cy="${y + .4}" r="1.6" fill="#2b1055"/><circle cx="${x - .5}" cy="${y - .4}" r=".5" fill="#fff"/>` +
+          `<path d="M${x - 2.6} ${y - 1.6} L${x - 3.8 * (s < 0 ? 1.2 : .6)} ${y - 3.8} M${x} ${y - 3} L${x + s * .3} ${y - 5} M${x + 2.6} ${y - 1.6} L${x + 3.8 * (s > 0 ? 1.2 : .6)} ${y - 3.8}" stroke="#2b1055" stroke-width=".8" stroke-linecap="round"/>`).join('');
+      case 'heartEyes':
+        return [[95, 29], [104.5, 29]].map(([x, y]) => `<path d="${heartPath(x, y, 3.6)}" fill="#ff3b6b" stroke="#c2255c" stroke-width=".5"/><circle cx="${x - 1.2}" cy="${y - 1.3}" r=".7" fill="#fff" opacity=".8"/>`).join('');
+      case 'starEyes':
+        return [[95, 29], [104.5, 29]].map(([x, y]) => `<path d="${starPath(x, y, 3.8)}" fill="#ffd23f" stroke="#ff9f1c" stroke-width=".6"/>`).join('');
+      case 'sleepyEyes':
+        return [[95, 30], [104.5, 30]].map(([x, y]) =>
+          `<path d="M${x - 2.8} ${y} Q${x} ${y + 2.6} ${x + 2.8} ${y}" stroke="#2b1055" stroke-width="1.2" fill="none" stroke-linecap="round"/>` +
+          `<path d="M${x - 2} ${y + 1.4} L${x - 2.6} ${y + 2.8} M${x} ${y + 2} V${y + 3.4} M${x + 2} ${y + 1.4} L${x + 2.6} ${y + 2.8}" stroke="#2b1055" stroke-width=".7" stroke-linecap="round"/>`).join('') +
+          `<text x="98" y="25.5" font-size="4" font-weight="700" fill="#7b5cd6">z</text><text x="100.5" y="23" font-size="3" font-weight="700" fill="#7b5cd6">z</text>`;
+      case 'winkEyes':
+        return `<ellipse cx="95" cy="29" rx="2.6" ry="3.2" fill="#2b1055"/><circle cx="94.2" cy="27.8" r=".9" fill="#fff"/>` +
+          `<path d="M101.8 29.5 L104.5 27.8 L107.2 29.5" stroke="#2b1055" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      case 'fierceEyes':
+        return [[95, 30, 1], [104.5, 30, -1]].map(([x, y, s]) =>
+          `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="2.2" fill="#fff" stroke="#222" stroke-width=".7"/><circle cx="${x + s * .5}" cy="${y + .3}" r="1.3" fill="#111"/>` +
+          `<path d="M${x - 3.2} ${y - (s > 0 ? 4.2 : 2.2)} L${x + 3.2} ${y - (s > 0 ? 2.2 : 4.2)}" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>`).join('');
+      case 'coolShades':
+        return `<path d="M90.5 26.5 H108.5 V28.5 Q108.5 33 104.5 33 Q100.5 33 100.2 28.5 H99.3 Q99 33 95 33 Q91 33 91 28.5 Z" fill="#111" stroke="#000" stroke-width=".5"/>` +
+          `<path d="M92.5 28 L95 28 L93 31 Z M102 28 L104.5 28 L102.5 31 Z" fill="#fff" opacity=".45"/><path d="M90.5 27 L86 25.5" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>`;
       case 'hexes': {
         let h = '';
         for (let row = 0; row < 5; row++) for (let col = 0; col < 12; col++) {
@@ -155,6 +194,30 @@
       case 'cuteSmile':
         return `<path d="M95 37.5 Q100.5 43 106 37" stroke="#4a1530" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
           `<ellipse cx="93" cy="40.5" rx="3" ry="1.8" fill="#ff8fab" opacity=".75"/><ellipse cx="108" cy="39.5" rx="2.6" ry="1.6" fill="#ff8fab" opacity=".75"/>`;
+      // ---- Mouths (mouth layer): about (100, 39) ----
+      case 'bigGrin':
+        return `<path d="M94.5 36.5 Q100.5 37.8 106.5 36 Q105 43.5 100.3 43.5 Q95.8 43.5 94.5 36.5 Z" fill="#5a0010" stroke="#4a1530" stroke-width=".9" stroke-linejoin="round"/>` +
+          `<path d="M95.2 37 Q100.5 38.3 105.8 36.6 L105.3 38.6 Q100.5 39.8 95.6 38.8 Z" fill="#fff"/><path d="M97 42 Q100.3 40 103.8 42 Q102 43.5 100.3 43.5 Q98.4 43.5 97 42 Z" fill="#ff6b8a"/>`;
+      case 'tongueOut':
+        return `<path d="M95 37.5 Q100.5 41.5 106 37" stroke="#4a1530" stroke-width="1.5" fill="none" stroke-linecap="round"/>` +
+          `<path d="M99 39.6 Q99 44.5 101.6 44.5 Q104 44.3 103.6 39.3 Q101.3 40.3 99 39.6 Z" fill="#ff6b8a" stroke="#c2255c" stroke-width=".6"/><path d="M101.4 40.2 V43" stroke="#c2255c" stroke-width=".5"/>`;
+      case 'surprised':
+        return `<ellipse cx="100.5" cy="39.5" rx="2.6" ry="3.2" fill="#5a0010" stroke="#4a1530" stroke-width=".9"/><ellipse cx="100.5" cy="41" rx="1.5" ry="1.2" fill="#ff6b8a"/>`;
+      case 'kissLips':
+        return `<path d="M95 38.5 Q97.5 35.5 100.5 37.4 Q103.5 35.5 106 38.5 Q103 43 100.5 43 Q98 43 95 38.5 Z" fill="#ff2e63" stroke="#b5123f" stroke-width=".7"/>` +
+          `<path d="M95.5 38.6 Q100.5 40.2 105.5 38.6" stroke="#b5123f" stroke-width=".7" fill="none"/><ellipse cx="98" cy="37.6" rx="1.2" ry=".5" fill="#fff" opacity=".6"/>` +
+          `<path d="${heartPath(110.5, 33, 1.8)}" fill="#ff70a6"/>`;
+      case 'vampireFangs':
+        return `<path d="M94.5 37 Q100.5 41 106.5 36.5" stroke="#4a1530" stroke-width="1.5" fill="none" stroke-linecap="round"/>` +
+          `<path d="M96.7 38.2 L97.9 42.4 L99.1 38.9 Z M102.2 38.9 L103.4 42.2 L104.5 38.3 Z" fill="#fff" stroke="#555" stroke-width=".5" stroke-linejoin="round"/>`;
+      case 'bunnyTeeth':
+        return `<path d="M95 37 Q100.5 40.5 106 37" stroke="#4a1530" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+          `<rect x="98.6" y="38.4" width="2" height="3" rx=".5" fill="#fff" stroke="#555" stroke-width=".5"/><rect x="100.6" y="38.4" width="2" height="3" rx=".5" fill="#fff" stroke="#555" stroke-width=".5"/>`;
+      case 'smirk':
+        return `<path d="M96 39.5 Q101 40.5 105.5 36.6" stroke="#4a1530" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M105 35.6 Q106.6 36.4 106.4 38" stroke="#4a1530" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+      case 'moustache':
+        return `<path d="M100.5 37 Q97 34.5 94 36 Q91.5 37.5 92.5 40 Q93 36.8 96 38.2 Q98.5 39.2 100.5 38 Q102.5 39.2 105 38.2 Q108 36.8 108.5 40 Q109.5 37.5 107 36 Q104 34.5 100.5 37 Z" fill="#3e2723"/>` +
+          `<path d="M98 41.5 Q100.5 42.8 103 41.5" stroke="#4a1530" stroke-width="1" fill="none" stroke-linecap="round"/>`;
       case 'kittyWhiskers':
         return `<path d="M101 33.5 L105 33.5 L103 36 Z" fill="#ff70a6" stroke="#c2255c" stroke-width=".5"/>` +
           `<path d="M103 36 Q101.5 39 99.5 38 M103 36 Q104.5 39 106.5 38" stroke="#4a1530" stroke-width="1" fill="none" stroke-linecap="round"/>` +
@@ -448,6 +511,7 @@
         each(on('pattern'), bodyDecoration) + each(on('sticker'), bodyDecoration) +
         `<path d="M88 14 Q120 34 88 54 Z" fill="${accent}"/>` +
         each(on('face'), bodyDecoration) + each(on('mouth'), bodyDecoration) +
+        (decos.includes('eyes') && !on('mouth').length ? `<path d="M84 41 Q91 46 98 40" stroke="#222" stroke-width="1.8" fill="none" stroke-linecap="round"/>` : '') +
         `<ellipse cx="55" cy="24" rx="32" ry="4" fill="#fff" opacity=".35"/>` +
       `</g>` +
       `<path d="${BODY}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>` +

@@ -135,10 +135,11 @@
         return q.v === 2 ? `Get ${q.target} answers right in ${g ? g.name : q.param}` : `Play a game of ${g ? g.name : q.param}`;
       } },
     correct: { kind: 'effort', icon: '✅',
-      make: (p) => ({ target: clamp(roundTo(p.correct * 3, 5), 20, 150) }),
+      make: (p) => ({ target: clamp(roundTo(p.correct * 3.5, 5), 25, 150) }),
       text: (q) => `Get ${q.target} answers right today` },
     points: { kind: 'effort', icon: '⭐',
-      make: (p) => ({ target: clamp(roundTo(p.points * 2.5, 10), 100, 2500) }),
+      // About 4 races' worth of the stars they usually earn (only stars from races count, not quest rewards)
+      make: (p) => ({ target: clamp(roundTo(p.points * 4, 25), 250, 3000) }),
       text: (q) => `Earn ${q.target} ⭐ points from games today` },
     tricky: { kind: 'effort', icon: '🧠',
       make: (p) => ({ target: p.games >= 10 ? 15 : 8 }),
