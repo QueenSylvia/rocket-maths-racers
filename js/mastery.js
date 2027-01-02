@@ -2,10 +2,13 @@
  * Mastery: spotting when a player has reached their best on a skill.
  *
  * Mastery is judged by LEVEL (1–10, the same scale AUTO uses; Easy = 2.5, Medium = 5,
- * Hard = 8). Races are grouped into whole-number level bands. A band is mastered only when
- * it is consistent: the player's last 8 races in that band, spread over at least 3 different
- * days, all have very high accuracy AND their answer times have levelled off close to their
- * own personal best in that band. One great race, or a few in one sitting, is never enough.
+ * Hard = 8). Races are grouped into whole-number level bands, and a level counts races at it
+ * and one level below (AUTO often nudges a player up a little). Skills whose questions barely
+ * change with level (Friends of Ten, adding or taking away within 10) use one band for all
+ * levels. A level is mastered only when it is consistent: the player's last 6 races there,
+ * spread over at least 2 different days, are all 90%+ right (95%+ on average), their answer
+ * times have levelled off near their own best, and they are no longer clearly speeding up.
+ * One great race, or a few in one sitting, is never enough.
  * Their own best is used (not a fixed number) so typing on an iPad, reaction time and so on
  * are already built in.
  *
@@ -20,12 +23,15 @@
 (function () {
   'use strict';
 
-  const GAMES = 8;           // look at this many recent races in a level band
-  const MIN_DAYS = 3;        // and they must be spread over at least this many different days
-  const MIN_ACC = 0.95;      // every one of them at least this accurate
-  const AVG_ACC = 0.97;      // and "mostly 100%" overall
-  const NEAR_BEST = 1.15;    // typical time within 15% of their best time
-  const EACH_NEAR = 1.3;     // and no race more than 30% slower than their best
+  const GAMES = 6;           // look at this many recent races at a level
+  const MIN_DAYS = 2;        // and they must be spread over at least this many different days
+  const MIN_ACC = 0.9;       // every one of them at least this accurate (one slip in 10 is fine)
+  const AVG_ACC = 0.95;      // and nearly perfect overall
+  const NEAR_BEST = 1.25;    // typical time within 25% of their best time
+  const EACH_NEAR = 1.6;     // and no race more than 60% slower than their best (an off day is fine)
+  const IMPROVING = 1.15;    // older races 15%+ slower than the newest ones → still improving, not mastered yet
+  // Skills where the level hardly changes the questions, so all levels count together
+  const FLAT = new Set(['ten_sub', 'ten_miss', 'ten_mix', 'add10', 'sub10']);
   const REVIEW_DAYS = 3;     // away this long → full stars again
   // Each mastered race in a row on a skill gives a smaller share of the race stars:
   // 70%, then 60%, 50%, 40%, and 30% from then on, but never fewer than MIN_STARS.
@@ -81,13 +87,19 @@
       if (recent.length >= GAMES && days.size >= MIN_DAYS) break;
     }
     if (recent.length < GAMES || days.size < MIN_DAYS) return null;
-    const good = races.filter((h) => h.acc >= 0.9);
+    const good = races.filter((h) => h.acc >= 0.9).map((h) => h.avgTime).sort((a, b) => a - b);
     if (!good.length) return null;
-    const best = Math.min(...good.map((h) => h.avgTime));
+    // Their best: the second-fastest good race, so one lucky race doesn't set the bar
+    const best = good[Math.min(1, good.length - 1)];
     const typical = median(recent.map((h) => h.avgTime));
     const accOk = recent.every((h) => h.acc >= MIN_ACC) && recent.reduce((s, h) => s + h.acc, 0) / recent.length >= AVG_ACC;
     const timeOk = typical <= best * NEAR_BEST && recent.every((h) => h.avgTime <= best * EACH_NEAR);
-    return accOk && timeOk ? { best, typical } : null;
+    // Still getting clearly faster? (older half of these races vs the newer half)
+    const half = Math.floor(recent.length / 2);
+    const newer = median(recent.slice(0, half).map((h) => h.avgTime));
+    const older = median(recent.slice(half).map((h) => h.avgTime));
+    const levelledOff = older <= newer * IMPROVING;
+    return accOk && timeOk && levelledOff ? { best, typical } : null;
   }
 
   /**
@@ -100,19 +112,22 @@
     const races = (d.history || [])
       .filter((h) => h.sub === sub && h.mode !== 'practice' && h.attempted >= 5 && h.avgTime > 0 && levelOf(h) != null)
       .reverse();
-    const bands = {};
-    races.forEach((h) => { (bands[band(levelOf(h))] = bands[band(levelOf(h))] || []).push(h); });
-    // The hardest mastered band at or above the level this race will be played at
-    const target = band(level);
-    const mastered = Object.keys(bands).map(Number).filter((b) => b >= target).sort((a, b) => b - a)
-      .map((b) => ({ b, m: bandMastered(bands[b]) })).find((x) => x.m);
+    const flat = FLAT.has(sub);
+    const bandOf = (h) => (flat ? 0 : band(levelOf(h)));
+    // The hardest mastered level at or above the one this race will be played at.
+    // A level counts its own races and those one level below (newest first).
+    const target = flat ? 0 : band(level);
+    const levels = [...new Set(races.map(bandOf))].filter((b) => b >= target).sort((a, b) => b - a);
+    const mastered = levels
+      .map((b) => ({ b, m: bandMastered(races.filter((h) => bandOf(h) === b || bandOf(h) === b - 1)) }))
+      .find((x) => x.m);
     if (!mastered) return out;
     out.mastered = true;
-    out.masteredLevel = mastered.b;
+    out.masteredLevel = flat ? Math.floor(level) : mastered.b;
     out.best = mastered.m.best;
     out.typical = mastered.m.typical;
     // Review: away from this skill (at this level or harder) for a few days
-    const seen = races.filter((h) => band(levelOf(h)) >= target);
+    const seen = races.filter((h) => bandOf(h) >= target - 1);
     out.lastAt = seen.length ? seen[0].at : null;
     out.review = out.lastAt != null && (Date.now() - out.lastAt) >= REVIEW_DAYS * 86400000;
     // How many mastered (reduced-star) races on this skill they've played lately, without a break
